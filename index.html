@@ -80,6 +80,7 @@
       cursor: pointer;
       transition: all 0.16s ease;
       font-family: inherit;
+      white-space: nowrap;
     }
 
     .pill-btn:hover {
@@ -988,7 +989,7 @@
         ],
         ghost: {
           name: "Phantom Adventurer · Luna",
-          hint: "Check the left sky ledge for a starter Rare chest! Equip the Zephyr Cap in Tab for Triple Jump~",
+          hint: "Rare chest on the left sky ledge! Equip Zephyr Cap in Tab for Triple Jump!",
           waypoints: [
             { x: 240, y: 505 }, { x: 485, y: 505 }, { x: 615, y: 325 },
             { x: 960, y: 505 }, { x: 1320, y: 285 }, { x: 960, y: 505 },
@@ -1089,7 +1090,7 @@
         ],
         ghost: {
           name: "Phantom Adventurer · Gale",
-          hint: "A Legendary gear chest hides on the upper cloud bridge above Greatroot Passage! Equip it with Tab!",
+          hint: "Legendary chest on the upper cloud bridge! Equip new gear in Tab!",
           waypoints: [
             { x: 330, y: 530 }, { x: 600, y: 300 }, { x: 960, y: 358 },
             { x: 1280, y: 370 }, { x: 1445, y: 255 }, { x: 1280, y: 370 },
@@ -1147,7 +1148,7 @@
         ],
         ghost: {
           name: "Phantom Adventurer · Plume",
-          hint: "Claim the Legendary Sanctum chest up high before crossing the checkpoint to challenge the Boss!",
+          hint: "Grab the Legendary Sanctum chest up high before facing the Boss!",
           waypoints: [{ x: 1620, y: 505 }, { x: 1740, y: 505 }, { x: 1680, y: 505 }],
         },
         lanterns: [{ x: 340, y: 560 }, { x: 1030, y: 525 }, { x: 1700, y: 555 }, { x: 2150, y: 562 }, { x: 2990, y: 562 }],
@@ -3743,11 +3744,11 @@
 
         if (dist(this.player.centerX, this.player.centerY, g.x, g.y - 24) < 250) {
           ctx.save(); ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif";
-          const bw = Math.min(370, ctx.measureText(g.hint).width + 26), bx = g.x - bw / 2, by = g.y - 122;
+          const bw = Math.min(460, Math.max(ctx.measureText(g.hint).width, ctx.measureText(`👻 ${g.name}`).width) + 28), bx = g.x - bw / 2, by = g.y - 122;
           ctx.fillStyle = "rgba(15,25,48,0.88)"; roundRect(ctx, bx, by, bw, 44, 10); ctx.fill();
           ctx.strokeStyle = "rgba(125,211,252,0.65)"; ctx.lineWidth = 1.3; ctx.stroke();
           ctx.textAlign = "center"; ctx.fillStyle = "#72efdd"; ctx.font = "bold 11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(`👻 ${g.name}`, g.x, by + 16);
-          ctx.fillStyle = "#f0f9ff"; ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(g.hint.slice(0, 36), g.x, by + 34);
+          ctx.fillStyle = "#f0f9ff"; ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(g.hint, g.x, by + 34);
           ctx.restore();
         }
       }
