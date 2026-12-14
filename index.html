@@ -1,0 +1,4172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Adventurers — Hand-Painted Elemental Action Roguelite</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 10%, #243656 0%, #111a2e 55%, #070c17 100%);
+      color: #f9f5eb;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .game-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: min(1140px, 97vw);
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: linear-gradient(180deg, rgba(31, 41, 66, 0.92), rgba(18, 25, 44, 0.94));
+      border: 1px solid rgba(246, 211, 128, 0.38);
+      border-radius: 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 244, 210, 0.16);
+      font-size: 13px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      background: linear-gradient(90deg, #ffe7a3, #9be8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .map-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: rgba(255, 248, 232, 0.08);
+      color: #efe7d6;
+      border: 1px solid rgba(246, 211, 128, 0.25);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .pill-btn:hover {
+      background: rgba(246, 211, 128, 0.22);
+      border-color: rgba(255, 224, 145, 0.72);
+      color: #ffffff;
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #f6cf71, #e89f43);
+      border-color: #fff2c6;
+      color: #241507;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(246, 207, 113, 0.35);
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 26px 68px rgba(0, 0, 0, 0.72),
+        0 0 0 2px rgba(246, 211, 128, 0.45),
+        0 0 0 5px rgba(14, 21, 38, 0.85);
+      background: #0d1526;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    .controls-footer {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12px;
+      color: #dfd6c3;
+    }
+
+    .key-chip {
+      background: rgba(255, 248, 232, 0.07);
+      border: 1px solid rgba(246, 211, 128, 0.18);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    kbd {
+      display: inline-block;
+      background: linear-gradient(180deg, #fffdf7, #ebe1cc);
+      color: #261b10;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      box-shadow: 0 2px 0 #9f8a67;
+      margin: 0 2px;
+      font-family: Consolas, monospace;
+    }
+
+    /* 背包（装备 + 符文双页）与遗物弹窗 */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 24, 0.8);
+      backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .overlay-modal.open { display: flex; }
+
+    .panel {
+      width: min(940px, 96%);
+      max-height: 94%;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(28, 36, 62, 0.98), rgba(15, 20, 38, 0.99));
+      border: 1.5px solid rgba(246, 211, 128, 0.55);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 242, 204, 0.2);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(246, 211, 128, 0.22);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-tabs {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tab-btn {
+      background: rgba(255, 248, 232, 0.08);
+      border: 1px solid rgba(246, 211, 128, 0.28);
+      color: #dbe6f7;
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f6cf71, #e89f43);
+      color: #211306;
+      border-color: #fff2c6;
+    }
+
+    .close-btn {
+      background: rgba(255, 245, 224, 0.1);
+      border: 1px solid rgba(246, 211, 128, 0.35);
+      color: #fff8ea;
+      border-radius: 8px;
+      padding: 5px 13px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .close-btn:hover { background: rgba(239, 71, 111, 0.45); border-color: #fb7185; }
+
+    .inv-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1.28fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) { .inv-layout { grid-template-columns: 1fr; } }
+
+    .section-box {
+      background: rgba(255, 248, 232, 0.04);
+      border: 1px solid rgba(246, 211, 128, 0.18);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #9be8ff;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 装备槽卡片 */
+    .equip-slots-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    .equip-slot-card {
+      background: rgba(11, 17, 34, 0.78);
+      border: 1.5px dashed rgba(246, 211, 128, 0.3);
+      border-radius: 10px;
+      padding: 9px 10px;
+      min-height: 82px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .equip-slot-card.filled {
+      border-style: solid;
+    }
+
+    .equip-slot-card.filled:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+
+    .slot-label {
+      font-size: 11px;
+      color: #9db2cc;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px;
+      max-height: 350px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .item-card {
+      background: rgba(13, 20, 40, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      background: rgba(31, 45, 80, 0.95);
+    }
+
+    .item-stats-line {
+      font-size: 11px;
+      color: #86efac;
+      line-height: 1.35;
+    }
+
+    .item-affix-line {
+      font-size: 11px;
+      color: #fde047;
+      line-height: 1.35;
+      background: rgba(253, 224, 71, 0.08);
+      border-radius: 5px;
+      padding: 3px 5px;
+    }
+
+    .item-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3px;
+      font-size: 10px;
+      color: #9bb1cc;
+    }
+
+    .mini-sell-btn {
+      background: rgba(251, 113, 133, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-sell-btn:hover { background: rgba(251, 113, 133, 0.4); }
+
+    /* 技能符文样式 */
+    .skill-row {
+      background: rgba(11, 17, 34, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .skill-row.selected {
+      border-color: #f6cf71;
+      background: rgba(246, 207, 113, 0.12);
+      box-shadow: 0 0 0 1px rgba(246, 207, 113, 0.4);
+    }
+
+    .skill-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .slots-row { display: flex; gap: 8px; }
+
+    .rune-slot {
+      flex: 1;
+      min-height: 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(246, 211, 128, 0.3);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      font-size: 11px;
+      color: #a8b7ce;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .rune-slot.filled { border-style: solid; color: #ffffff; }
+    .rune-slot.filled:hover { transform: translateY(-2px); filter: brightness(1.15); }
+
+    .rune-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .rarity-common    { border-color: #94a3b8 !important; }
+    .rarity-rare      { border-color: #38bdf8 !important; box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.18); }
+    .rarity-epic      { border-color: #c084fc !important; box-shadow: inset 0 0 14px rgba(192, 132, 252, 0.24); }
+    .rarity-legendary { border-color: #fbbf24 !important; box-shadow: inset 0 0 16px rgba(251, 191, 36, 0.30); }
+
+    .badge-common    { color: #e2e8f0; }
+    .badge-rare      { color: #7dd3fc; }
+    .badge-epic      { color: #d8b4fe; }
+    .badge-legendary { color: #fde047; }
+
+    .relic-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .relic-card {
+      background: linear-gradient(180deg, rgba(42, 54, 92, 0.9), rgba(18, 25, 48, 0.96));
+      border: 1.5px solid rgba(246, 211, 128, 0.45);
+      border-radius: 12px;
+      padding: 16px 14px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .relic-card:hover {
+      transform: translateY(-4px);
+      border-color: #fde047;
+      box-shadow: 0 14px 32px rgba(251, 191, 36, 0.25);
+    }
+
+    .relic-icon { font-size: 32px; margin-bottom: 8px; }
+    .relic-name { font-size: 15px; font-weight: 800; color: #ffe8a3; margin-bottom: 6px; }
+    .relic-desc { font-size: 12px; color: #d6e4f8; line-height: 1.45; }
+
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #e6dfd0;
+    }
+
+    .stat-tag {
+      background: rgba(255, 248, 232, 0.08);
+      border: 1px solid rgba(246, 211, 128, 0.18);
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    /* 移动端触屏虚拟按键（桌面端隐藏，手机/TapTap App 自动启用） */
+    .touch-controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 12;
+      touch-action: none;
+    }
+
+    body.touch-mode .touch-controls { display: block; }
+    @media (pointer: coarse) {
+      .touch-controls { display: block; }
+      .controls-footer { display: none; }
+    }
+
+    .touch-dpad {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .touch-actions {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(246, 211, 128, 0.58);
+      background: rgba(16, 24, 46, 0.62);
+      color: #fff6db;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .t-btn:active, .t-btn.active {
+      background: rgba(246, 207, 113, 0.45);
+      transform: scale(0.93);
+    }
+
+    .t-btn.big { width: 52px; height: 52px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="top-bar">
+      <div class="brand-group">
+        <span class="brand">☁️ Cloud Adventurers</span>
+        <div class="map-pills" id="mapPills">
+          <button class="pill-btn active" data-map="tutorial">1. Windmill Village</button>
+          <button class="pill-btn" data-map="forest">2. Emerald Ruins</button>
+          <button class="pill-btn" data-map="boss">3. Sky Sanctum</button>
+          <button class="pill-btn" data-map="tower">4. Endless Cloud Tower</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="pill-btn" id="btnEquip">🛡️ Gear & Runes [Tab]</button>
+        <button class="pill-btn" id="btnAudio">🔊 SFX: ON</button>
+      </div>
+    </div>
+
+    <div class="canvas-stage">
+      <canvas id="gameCanvas" width="1120" height="630"></canvas>
+
+      <!-- 移动端触屏虚拟按键 -->
+      <div class="touch-controls" id="touchControls">
+        <div class="touch-dpad">
+          <button class="t-btn big" data-code="ArrowLeft">◀</button>
+          <button class="t-btn" data-code="ArrowDown">▼</button>
+          <button class="t-btn big" data-code="ArrowRight">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button class="t-btn" data-code="KeyK" style="border-color:#38bdf8;">💧</button>
+          <button class="t-btn" data-code="KeyL" style="border-color:#fde047;">⚡</button>
+          <button class="t-btn" data-code="KeyU" style="border-color:#fb7185;">🔥</button>
+          <button class="t-btn" data-code="KeyE">USE</button>
+          <button class="t-btn" data-code="KeyJ" style="border-color:#a5f3fc;">ATK</button>
+          <button class="t-btn" data-code="Space" style="border-color:#86efac;">JMP</button>
+        </div>
+      </div>
+
+      <!-- 双标签页背包：装备系统 + 技能符文工坊 -->
+      <div class="overlay-modal" id="inventoryModal">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-tabs">
+              <button class="tab-btn active" id="tabBtnEquip">🛡️ Equipment & Stats</button>
+              <button class="tab-btn" id="tabBtnRunes">🔮 Skill Rune Forge</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="pill-btn" id="btnQuickSell">💰 Sell All Common</button>
+              <button class="close-btn" id="closeInvBtn">Resume [Tab]</button>
+            </div>
+          </div>
+
+          <!-- 页签 1：装备系统 -->
+          <div id="tabPaneEquip">
+            <div class="inv-layout">
+              <div class="section-box">
+                <div class="section-title">
+                  <span>✨ Equipped Gear (Click slot to unequip)</span>
+                  <span id="equipPowerLabel" style="color:#fde047;">Power</span>
+                </div>
+                <div class="equip-slots-grid" id="equipSlotsGrid"></div>
+                <div class="section-title" style="margin-top:6px;margin-bottom:6px;">
+                  <span>📊 Live Stats & Active Build Effects</span>
+                </div>
+                <div class="stats-strip" id="equipStatsStrip"></div>
+                <div id="activeAffixesList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;"></div>
+              </div>
+
+              <div class="section-box">
+                <div class="section-title">
+                  <span>🎒 Gear Bag (Click to equip)</span>
+                  <span id="equipBagCount">0 items</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px;">
+                  <button class="pill-btn" id="btnAdSupply" style="border-color:#c084fc;color:#f3e8ff;background:rgba(192,132,252,0.18);">🎁 Claim Epic Supply Box</button>
+                  <button class="pill-btn" id="btnAdDoubleGold" style="border-color:#fbbf24;color:#fef08a;background:rgba(251,191,36,0.16);">🪙 Activate 2x Gold (5m)</button>
+                </div>
+                <div class="item-grid" id="equipBagGrid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 页签 2：技能符文 -->
+          <div id="tabPaneRunes" style="display:none;">
+            <div class="inv-layout">
+              <div class="section-box">
+                <div class="section-title">
+                  <span>🔮 Skill Rune Slots (3 per skill)</span>
+                  <span id="selectedSkillLabel" style="color:#fde047;">Selected: [K] Water Bolt</span>
+                </div>
+                <div id="skillSlotsContainer"></div>
+                <div class="stats-strip" id="playerStatsStrip"></div>
+              </div>
+              <div class="section-box">
+                <div class="section-title">
+                  <span>🎒 Rune Bag (Click to socket)</span>
+                  <span id="runeCountLabel">0 runes</span>
+                </div>
+                <div class="rune-grid" id="runeBagGrid"></div>
+              </div>
+            </div>
+            <div class="section-box" style="margin-top:12px;">
+              <div class="section-title">
+                <span>⚡ Elemental Chain Reactions</span>
+                <span style="color:#c7d8ef;font-weight:400;">3rd basic hit applies Ice; Mushroom burst & Element Tide apply Poison</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#eef4fc;">
+                <span class="stat-tag">💧Wet + ⚡Volt = <b style="color:#72efdd;">Electro-Charged</b> (155px chain stun)</span>
+                <span class="stat-tag">❄️Ice + 🔥Fire = <b style="color:#fb923c;">Melt Blast</b> (150% AoE knockback)</span>
+                <span class="stat-tag">🔥Fire + ☠️Poison = <b style="color:#86efac;">Toxic Blaze</b> (5s burn zone)</span>
+                <span class="stat-tag">💧Wet + ❄️Ice = <b style="color:#90e0ef;">Freeze</b> (2s, +50% dmg taken)</span>
+                <span class="stat-tag">☠️Poison + ⚡Volt = <b style="color:#d8b4fe;">Corrode</b> (6s, -30% armor)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 无尽云塔遗物三选一弹窗 -->
+      <div class="overlay-modal" id="relicModal">
+        <div class="panel" style="max-width:740px;">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title" style="font-size:18px;font-weight:800;color:#ffe8a3;">🏛️ Cloud Tower Blessing — Choose an Ancient Relic</div>
+              <div style="font-size:12px;color:#b8cbe6;margin-top:2px;">Relics stay active for your entire run and stack with your gear and runes!</div>
+            </div>
+            <button class="pill-btn" id="btnAdRerollRelic" style="border-color:#fde047;color:#fef08a;background:rgba(251,191,36,0.18);">🎲 Reroll Relics</button>
+          </div>
+          <div class="relic-choices" id="relicChoices"></div>
+        </div>
+      </div>
+
+      <!-- 阵亡原地复活激励视频弹窗 -->
+      <div class="overlay-modal" id="reviveModal">
+        <div class="panel" style="max-width:460px;text-align:center;">
+          <div style="font-size:38px;margin-bottom:6px;">💫</div>
+          <div style="font-size:20px;font-weight:800;color:#ffe8a3;margin-bottom:6px;">You Have Fallen!</div>
+          <div style="font-size:13px;color:#c7d8ef;line-height:1.5;margin-bottom:16px;">Revive <b>on the spot with full HP + 3s invulnerable shield</b>, or respawn at the nearest Checkpoint Crystal.</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="tab-btn active" id="btnAdRevive" style="padding:10px 16px;font-size:14px;">✨ Instant Full Revive (+3s Shield)</button>
+            <button class="close-btn" id="btnCheckpointRevive" style="padding:9px 16px;">☁️ Respawn at Checkpoint Crystal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-footer">
+      <span class="key-chip"><kbd>A</kbd><kbd>D</kbd> Move</span>
+      <span class="key-chip"><kbd>Space</kbd> Jump / Multi-Jump</span>
+      <span class="key-chip"><kbd>S</kbd>+<kbd>Space</kbd> Drop</span>
+      <span class="key-chip"><kbd>J</kbd> 3-Hit Combo</span>
+      <span class="key-chip"><kbd>K</kbd> Water Bolt</span>
+      <span class="key-chip"><kbd>L</kbd> Thunder</span>
+      <span class="key-chip"><kbd>U</kbd> Fireball</span>
+      <span class="key-chip"><kbd>E</kbd> Chest / Portal</span>
+      <span class="key-chip"><kbd>Tab</kbd> Gear & Runes</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 独立配置对象区（广告配置、物理、装备库、元素反应、技能、符文、异变、怪物、长关卡）
+    // =========================================================================
+
+    // TapTap H5 小游戏广告变现配置（官方文档：H5 小游戏无需传 adUnitId，TapTap 容器自动注入全局 tap 对象）
+    const AD_CONFIG = {
+      orientation: "landscape",   // 横屏激励视频
+      supplyCooldownSec: 180,     // 免费史诗补给箱冷却 3 分钟
+      doubleGoldDurationSec: 300, // 双倍金币祝福持续 5 分钟
+    };
+
+    const GAME_CONFIG = {
+      width: 1120,
+      height: 630,
+      maxDt: 0.05,
+      gravity: 1720,
+      maxFallSpeed: 880,
+      cameraLerp: 8.5,
+      cameraLookAhead: 85,
+      cameraOffsetY: -42,
+      elementDuration: 4.0,
+      reactionCooldown: 0.5,
+    };
+
+    const PLAYER_CONFIG = {
+      width: 34,
+      height: 52,
+      maxSpeed: 330,
+      groundAccel: 2750,
+      groundDecel: 2450,
+      airAccel: 1900,
+      airDecel: 600,
+      jumpSpeed: 635,
+      doubleJumpSpeed: 575,
+      jumpCutMultiplier: 0.52,
+      coyoteTime: 0.10,
+      jumpBufferTime: 0.12,
+      maxAirJumps: 1,
+      dropThroughTime: 0.20,
+      baseHp: 130,
+      baseAtk: 18,
+      invulnDuration: 0.85,
+    };
+
+    const ASSET_MANIFEST = {
+      bg_morning:       "assets/bg_morning.jpg",
+      bg_forest:        "assets/bg_forest.jpg",
+      bg_boss:          "assets/bg_boss.jpg",
+      bg_tower:         "assets/bg_tower.jpg",
+      hero_mage:        "assets/hero_mage.png",
+      monster_slime:    "assets/monster_slime.png",
+      monster_flybug:   "assets/monster_flybug.png",
+      monster_mushroom: "assets/monster_mushroom.png",
+      boss_golem:       "assets/boss_golem.png",
+      chest:            "assets/chest.png",
+    };
+
+    const RARITY_META = {
+      common:    { id: "common",    name: "Common", mult: 1.00, color: "#cbd5e1", beam: "rgba(203,213,225,0.55)", sellGold: 15 },
+      rare:      { id: "rare",      name: "Rare", mult: 1.16, color: "#38bdf8", beam: "rgba(56,189,248,0.68)",  sellGold: 35 },
+      epic:      { id: "epic",      name: "Epic", mult: 1.28, color: "#c084fc", beam: "rgba(192,132,252,0.75)", sellGold: 75 },
+      legendary: { id: "legendary", name: "Legendary", mult: 1.42, color: "#fbbf24", beam: "rgba(251,191,36,0.85)",  sellGold: 150 },
+    };
+
+    const EQUIP_SLOTS = {
+      weapon:    { id: "weapon",    name: "Weapon · Staff", icon: "🪄" },
+      hat:       { id: "hat",       name: "Hat · Crown", icon: "🎩" },
+      cloak:     { id: "cloak",     name: "Cloak · Mantle", icon: "🧥" },
+      accessory: { id: "accessory", name: "Accessory · Relic", icon: "💍" },
+    };
+
+    // 16 件手写特色装备（普通 / 稀有 / 史诗 / 传说，带真正改变玩法的词条！）
+    const EQUIPMENT_POOL = [
+      // --- 武器 ---
+      {
+        id: "staff_oak", slot: "weapon", rarity: "common", icon: "🪄", name: "Starwood Apprentice Staff",
+        stats: { atk: 5 }, effect: null, effectDesc: "A light, reliable starter wand for sky mages.",
+      },
+      {
+        id: "staff_frost", slot: "weapon", rarity: "rare", icon: "❄️", name: "Frostwhisper Crystal Staff",
+        stats: { atk: 10, reactionBonus: 0.10 },
+        effect: "frost_combo2", effectDesc: "2nd basic combo shots also apply ❄️Ice for easy Freeze & Melt Blast combos!",
+      },
+      {
+        id: "staff_tide", slot: "weapon", rarity: "epic", icon: "🌊", name: "Abyssal Tide Staff",
+        stats: { atk: 15, cdr: 0.10 },
+        effect: "tidal_splash", effectDesc: "Extends Water Bolt range and splashes 💧Wet to enemies within 95px on hit!",
+      },
+      {
+        id: "staff_storm", slot: "weapon", rarity: "epic", icon: "⚡", name: "Stormweaver Cloud Staff",
+        stats: { atk: 16, reactionBonus: 0.15 },
+        effect: "auto_thunder", effectDesc: "Every 3 basic attacks calls down a 55% dmg mini-lightning bolt on the nearest foe!",
+      },
+      {
+        id: "staff_solar", slot: "weapon", rarity: "legendary", icon: "☀️", name: "Solar Flare Scepter",
+        stats: { atk: 24, reactionBonus: 0.25 },
+        effect: "solar_burst", effectDesc: "Skills have a 38% chance on hit to unleash an extra fiery AoE shockwave!",
+      },
+
+      // --- 法帽 ---
+      {
+        id: "hat_traveler", slot: "hat", rarity: "common", icon: "🎩", name: "Traveler Pointed Hat",
+        stats: { hp: 22 }, effect: null, effectDesc: "A sturdy blue cloth hat built for cloud winds.",
+      },
+      {
+        id: "hat_feather", slot: "hat", rarity: "rare", icon: "🪶", name: "Zephyr Feather Cap",
+        stats: { hp: 32, speedPct: 0.10 },
+        effect: "triple_jump", effectDesc: "+1 mid-air jump (unlocks smooth Triple Jump!)",
+      },
+      {
+        id: "hat_arcane", slot: "hat", rarity: "epic", icon: "🌟", name: "Astral Arcane Circlet",
+        stats: { hp: 46, cdr: 0.14 },
+        effect: "reaction_cdr", effectDesc: "Every elemental reaction reduces all active skill cooldowns by 0.45s!",
+      },
+      {
+        id: "hat_skyking", slot: "hat", rarity: "legendary", icon: "👑", name: "Skyking Elemental Crown",
+        stats: { hp: 72, reactionBonus: 0.30 },
+        effect: "long_element", effectDesc: "Extends elemental status to 6s and boosts all reaction AoE radii by 35%!",
+      },
+
+      // --- 披风 ---
+      {
+        id: "cloak_linen", slot: "cloak", rarity: "common", icon: "🧥", name: "Linen Adventurer Cloak",
+        stats: { hp: 18, speedPct: 0.05 }, effect: null, effectDesc: "Standard-issue cape for Cloud Guild rookies.",
+      },
+      {
+        id: "cloak_thorn", slot: "cloak", rarity: "rare", icon: "🌿", name: "Bramble Thorn Cloak",
+        stats: { hp: 38 },
+        effect: "thorn_nova", effectDesc: "Taking damage unleashes a 160px thorn nova that knocks back and applies ☠️Poison!",
+      },
+      {
+        id: "cloak_gale", slot: "cloak", rarity: "epic", icon: "🌪️", name: "Gale Phantom Mantle",
+        stats: { hp: 44, speedPct: 0.16 },
+        effect: "wind_land", effectDesc: "Landing after a multi-jump triggers a 140px gale shockwave damaging nearby foes!",
+      },
+      {
+        id: "cloak_phoenix", slot: "cloak", rarity: "legendary", icon: "🔥", name: "Phoenix Plume Cloak",
+        stats: { hp: 68, atk: 8 },
+        effect: "phoenix_revive", effectDesc: "Defy death once per stage: revive with 55% HP in a screen-wide fire blast!",
+      },
+
+      // --- 饰品 ---
+      {
+        id: "acc_coin", slot: "accessory", rarity: "common", icon: "🪙", name: "Lucky Coin Pendant",
+        stats: { atk: 3, goldBonus: 0.25 }, effect: null, effectDesc: "A jingling good-luck charm for treasure hunters.",
+      },
+      {
+        id: "acc_harmony", slot: "accessory", rarity: "rare", icon: "💎", name: "Elemental Resonance Charm",
+        stats: { hp: 20, reactionBonus: 0.20 },
+        effect: "reaction_heal_eq", effectDesc: "Restores 5 HP every time you trigger an elemental reaction!",
+      },
+      {
+        id: "acc_greed", slot: "accessory", rarity: "epic", icon: "💍", name: "Ring of Golden Greed",
+        stats: { atk: 12, goldBonus: 0.55 },
+        effect: "greed_power", effectDesc: "Gain +1 permanent ATK per 15 gold collected (up to +14 ATK)!",
+      },
+      {
+        id: "acc_chrono", slot: "accessory", rarity: "legendary", icon: "⏱️", name: "Chrono Mage Pocketwatch",
+        stats: { atk: 15, cdr: 0.18 },
+        effect: "chrono_reset", effectDesc: "Every 7s, automatically resets your longest skill cooldown!",
+      },
+    ];
+
+    const ELEMENTS = {
+      wet:      { id: "wet",      name: "Wet", icon: "💧", color: "#38bdf8", glow: "rgba(56,189,248,0.68)" },
+      electric: { id: "electric", name: "Volt", icon: "⚡", color: "#fde047", glow: "rgba(253,224,71,0.72)" },
+      fire:     { id: "fire",     name: "Fire", icon: "🔥", color: "#fb7185", glow: "rgba(251,113,133,0.72)" },
+      ice:      { id: "ice",      name: "Ice", icon: "❄️", color: "#7dd3fc", glow: "rgba(125,211,252,0.72)" },
+      poison:   { id: "poison",   name: "Poison", icon: "☠️", color: "#4ade80", glow: "rgba(74,222,128,0.68)" },
+    };
+
+    const ELEMENT_REACTIONS = [
+      { id: "electro_charged", pair: ["wet", "electric"], name: "Electro-Charged", banner: "⚡ ELECTRO-CHARGED!", color: "#67e8f9", secondaryColor: "#fef08a", radius: 155, dmgScale: 0.82, paralyzeDuration: 1.5 },
+      { id: "melt_blast",      pair: ["ice", "fire"],     name: "Melt Blast", banner: "💥 MELT BLAST!", color: "#fb923c", secondaryColor: "#7dd3fc", radius: 125, dmgScale: 1.55, knockback: 420 },
+      { id: "toxic_blaze",     pair: ["fire", "poison"],  name: "Toxic Blaze", banner: "🔥 TOXIC BLAZE!", color: "#a3e635", secondaryColor: "#f97316", zoneRadius: 92, zoneDuration: 5.0, dpsScale: 0.58 },
+      { id: "freeze",          pair: ["wet", "ice"],      name: "Deep Freeze", banner: "❄️ FROZEN!", color: "#bae6fd", secondaryColor: "#38bdf8", freezeDuration: 2.0, bonusTaken: 0.50 },
+      { id: "corrode",         pair: ["poison", "electric"], name: "Corrode", banner: "☠️ CORRODED!", color: "#c084fc", secondaryColor: "#4ade80", corrodeDuration: 6.0, defReduction: 0.30 },
+    ];
+
+    const SKILL_CONFIG = {
+      K: { key: "K", name: "Water Bolt", element: "wet",      cooldown: 1.0, dmgMult: 1.05, speed: 590, color: "#38bdf8" },
+      L: { key: "L", name: "Thunder", element: "electric", cooldown: 3.0, dmgMult: 1.55, range: 265, color: "#facc15" },
+      U: { key: "U", name: "Fireball", element: "fire",     cooldown: 2.0, dmgMult: 1.35, speed: 515, aoeRadius: 76, color: "#fb7185" },
+    };
+
+    const RUNE_CONFIG = {
+      pierce: { id: "pierce", name: "Pierce", icon: "🏹", desc: "Projectiles pierce foes (Thunder chains to +2 targets)" },
+      split:  { id: "split",  name: "Split", icon: "✨", desc: "Splits into 3 mini bolts on hit (Thunder calls 2 extra strikes)" },
+      ember:  { id: "ember",  name: "Ember", icon: "🔥", desc: "Leaves a 3s burning flame wall on impact" },
+      homing: { id: "homing", name: "Homing", icon: "🎯", desc: "Projectiles seek the nearest enemy (wider Thunder range)" },
+      haste:  { id: "haste",  name: "Haste", icon: "⏱️", desc: "-30% cooldown, -15% damage" },
+      echo:   { id: "echo",   name: "Echo", icon: "🌀", desc: "Auto-casts again after 1s at 50% damage" },
+    };
+
+    const ANOMALY_CONFIG = {
+      frenzy:      { id: "frenzy",      name: "Blood Moon Frenzy", icon: "💢", duration: 0,  desc: "Enemies move +40% faster, but gear & loot drops are doubled!" },
+      fog:         { id: "fog",         name: "Starlight Fog", icon: "🌫️", duration: 0,  desc: "Dense mist limits vision to 200px around you and glowing monster eyes" },
+      chest_rain:  { id: "chest_rain",  name: "Treasure Chest Rain", icon: "🎁", duration: 60, desc: "Timed gear & rune chests rain from the sky for 60s!" },
+      low_gravity: { id: "low_gravity", name: "Cloud Feather (Low Gravity)", icon: "🪶", duration: 0, desc: "Half gravity for soaring, floaty aerial combos!" },
+      element_tide:{ id: "element_tide",name: "Elemental Tide", icon: "🌊", duration: 0,  desc: "Every 10s all enemies receive a random elemental aura" },
+    };
+
+    const MONSTER_CONFIG = {
+      slime: {
+        id: "slime", name: "Emerald Slime", sprite: "monster_slime",
+        w: 44, h: 38, drawH: 52, hp: 64, dmg: 12, speed: 80, xp: 20, gold: 10,
+        highlight: "#86efac", eyeColor: "#bbf7d0",
+      },
+      flybug: {
+        id: "flybug", name: "Glow Moth", sprite: "monster_flybug",
+        w: 44, h: 38, drawH: 56, hp: 72, dmg: 15, speed: 128, xp: 26, gold: 14,
+        highlight: "#d8b4fe", eyeColor: "#fde047",
+      },
+      mushroom: {
+        id: "mushroom", name: "Venom Spore Shroom", sprite: "monster_mushroom",
+        w: 44, h: 52, drawH: 68, hp: 86, dmg: 15, speed: 0, xp: 30, gold: 16,
+        shootCooldown: 2.1, highlight: "#f9a8d4", eyeColor: "#4ade80",
+      },
+      boss_golem: {
+        id: "boss_golem", name: "Ancient Stone Guardian", sprite: "boss_golem",
+        w: 110, h: 132, drawH: 182, hp: 1750, dmg: 24, speed: 112, xp: 220, gold: 180,
+        highlight: "#7dd3fc", eyeColor: "#38bdf8",
+      },
+    };
+
+    const RELIC_CONFIG = [
+      { id: "jump_wave",   icon: "💫", name: "Skywalker Boots", desc: "Every jump or air-jump releases a damaging elemental shockwave" },
+      { id: "react_heal",  icon: "💚", name: "Vitality Bloom", desc: "Restore 4 HP whenever you trigger an elemental reaction" },
+      { id: "glass_haste", icon: "⏳", name: "Hourglass of Haste", desc: "All skill cooldowns -20%, but Max HP -20%" },
+      { id: "lucky_chest", icon: "👑", name: "Cloud Lucky Bell", desc: "14% chance for defeated foes to drop a bonus gear/rune chest" },
+    ];
+
+    // =========================================================================
+    // 扩建后的长关卡设计（每关多区域、存档水晶、精英头目、封锁战、丰富秘宝！）
+    // =========================================================================
+    const MAPS = {
+      tutorial: {
+        id: "tutorial", name: "Windmill Village", subtitle: "Stage 1 · Sky Isles & Elite Slime King",
+        theme: "morning", bgKey: "bg_morning",
+        width: 4300, height: 720, spawn: { x: 110, y: 480 }, allowAnomaly: false,
+        solids: [
+          // 区域 A：风车广场
+          { x: 0, y: 560, w: 740, h: 180, kind: "grass" },
+          // 区域 B：云梯磨坊
+          { x: 850, y: 560, w: 920, h: 180, kind: "grass" },
+          { x: 1140, y: 485, w: 150, h: 75, kind: "stone" },
+          { x: 1500, y: 450, w: 140, h: 110, kind: "stone" },
+          // 区域 C：悬崖驿站与精英平台
+          { x: 1920, y: 530, w: 1120, h: 210, kind: "grass" },
+          { x: 2420, y: 455, w: 130, h: 75, kind: "stone" },
+          // 区域 D：云港高台与终点传送
+          { x: 3200, y: 500, w: 1100, h: 240, kind: "grass" },
+          { x: 3560, y: 425, w: 140, h: 75, kind: "stone" },
+        ],
+        oneWayPlatforms: [
+          { x: 260, y: 452, w: 185, h: 20, style: "wood" },
+          { x: 520, y: 375, w: 190, h: 20, style: "cloud" },
+          { x: 745, y: 450, w: 120, h: 20, style: "cloud" },
+          { x: 960, y: 420, w: 180, h: 20, style: "wood" },
+          { x: 1220, y: 335, w: 210, h: 20, style: "cloud" },
+          { x: 1680, y: 385, w: 195, h: 20, style: "wood" },
+          { x: 1810, y: 455, w: 130, h: 20, style: "cloud" },
+          { x: 2140, y: 395, w: 200, h: 20, style: "wood" },
+          { x: 2620, y: 385, w: 220, h: 20, style: "cloud" },
+          { x: 2940, y: 310, w: 200, h: 20, style: "cloud" },
+          { x: 3060, y: 445, w: 150, h: 20, style: "cloud" },
+          { x: 3360, y: 375, w: 200, h: 20, style: "wood" },
+          { x: 3760, y: 330, w: 220, h: 20, style: "cloud" },
+        ],
+        checkpoints: [
+          { x: 1985, y: 530, label: "Cliff Outpost Checkpoint" },
+          { x: 3255, y: 500, label: "Skyport Terrace Checkpoint" },
+        ],
+        signposts: [
+          { x: 175, y: 560, title: "Stage 1 · Windmill Village", text: "A/D Move · Space Double Jump · Tab for Gear & Runes!" },
+          { x: 530, y: 560, title: "Elemental Combo!", text: "K Water Bolt (Wet) + L Thunder triggers ⚡Electro-Charged!" },
+          { x: 1215, y: 485, title: "Combo + Fireball!", text: "3rd J hit applies ❄️Ice — follow with U Fireball for 💥Melt Blast!" },
+          { x: 2220, y: 530, title: "Elite Guardian Ahead!", text: "Defeat the Elite Slime King for a guaranteed Epic gear drop!" },
+        ],
+        monsters: [
+          // 区域 A-B
+          { type: "slime", x: 920, y: 510 },
+          { type: "slime", x: 1005, y: 510 },
+          { type: "slime", x: 1340, y: 510 },
+          { type: "flybug", x: 1410, y: 310 },
+          { type: "mushroom", x: 1680, y: 505 },
+          // 区域 C（精英守卫区）
+          { type: "slime", x: 2260, y: 480 },
+          { type: "flybug", x: 2480, y: 310 },
+          { type: "slime", x: 2660, y: 470, isElite: true, customName: "Elite · Giant Emerald Slime King" },
+          { type: "slime", x: 2770, y: 480 },
+          { type: "mushroom", x: 2910, y: 475 },
+          // 区域 D（终段冲刺）
+          { type: "flybug", x: 3440, y: 290 },
+          { type: "slime", x: 3500, y: 450 },
+          { type: "mushroom", x: 3630, y: 370 },
+          { type: "flybug", x: 3820, y: 270 },
+          { type: "slime", x: 3920, y: 450 },
+          { type: "mushroom", x: 4030, y: 445 },
+        ],
+        chests: [
+          { x: 615, y: 375, lootType: "equip", guaranteedRarity: "rare" },
+          { x: 1320, y: 335, lootType: "rune", guaranteedRarity: "rare" },
+          { x: 3035, y: 310, lootType: "equip", guaranteedRarity: "epic" },
+          { x: 3865, y: 330, lootType: "both", guaranteedRarity: "rare" },
+        ],
+        portals: [
+          { x: 4170, y: 500, targetMap: "forest", label: "Enter Stage 2: Emerald Ruins" },
+        ],
+        ghost: {
+          name: "Phantom Adventurer · Luna",
+          hint: "Check the left sky ledge for a starter Rare chest! Equip the Zephyr Cap in Tab for Triple Jump~",
+          waypoints: [
+            { x: 240, y: 505 }, { x: 485, y: 505 }, { x: 615, y: 325 },
+            { x: 960, y: 505 }, { x: 1320, y: 285 }, { x: 960, y: 505 },
+          ],
+        },
+        lanterns: [{ x: 430, y: 560 }, { x: 1440, y: 560 }, { x: 2050, y: 530 }, { x: 2980, y: 530 }, { x: 4070, y: 500 }],
+      },
+
+      forest: {
+        id: "forest", name: "Emerald Ruins", subtitle: "Stage 2 · Ancient Altar Ambush & Venom Shroom Lord",
+        theme: "forest", bgKey: "bg_forest",
+        width: 5150, height: 740, spawn: { x: 110, y: 510 }, allowAnomaly: true,
+        solids: [
+          // 区域 A：古森入口
+          { x: 0, y: 582, w: 940, h: 180, kind: "grass" },
+          { x: 640, y: 495, w: 135, h: 87, kind: "stone" },
+          // 区域 B：断桥水潭
+          { x: 1060, y: 552, w: 860, h: 210, kind: "grass" },
+          { x: 1470, y: 465, w: 145, h: 87, kind: "stone" },
+          // 区域 C：古神坛封锁竞技场
+          { x: 2080, y: 540, w: 1040, h: 220, kind: "temple" },
+          // 区域 D：巨木秘道（双层路线 + 精英大蘑菇王）
+          { x: 3260, y: 560, w: 960, h: 200, kind: "grass" },
+          { x: 3740, y: 472, w: 140, h: 88, kind: "stone" },
+          // 区域 E：圣殿攀登阶梯
+          { x: 4360, y: 510, w: 790, h: 250, kind: "grass" },
+        ],
+        oneWayPlatforms: [
+          { x: 250, y: 454, w: 200, h: 20, style: "wood" },
+          { x: 500, y: 350, w: 210, h: 20, style: "cloud" },
+          { x: 880, y: 410, w: 205, h: 20, style: "wood" },
+          { x: 1180, y: 422, w: 210, h: 20, style: "wood" },
+          { x: 1340, y: 305, w: 210, h: 20, style: "cloud" },
+          { x: 1750, y: 395, w: 210, h: 20, style: "cloud" },
+          { x: 1960, y: 465, w: 140, h: 20, style: "cloud" },
+          // 古神坛竞技场三云台
+          { x: 2220, y: 415, w: 185, h: 20, style: "cloud" },
+          { x: 2515, y: 345, w: 200, h: 20, style: "cloud" },
+          { x: 2820, y: 415, w: 185, h: 20, style: "cloud" },
+          // 巨木秘道上层云路
+          { x: 3150, y: 455, w: 135, h: 20, style: "cloud" },
+          { x: 3360, y: 390, w: 210, h: 20, style: "wood" },
+          { x: 3630, y: 295, w: 220, h: 20, style: "cloud" },
+          { x: 3920, y: 370, w: 220, h: 20, style: "wood" },
+          { x: 4230, y: 435, w: 150, h: 20, style: "cloud" },
+          { x: 4520, y: 380, w: 210, h: 20, style: "cloud" },
+        ],
+        checkpoints: [
+          { x: 2135, y: 540, label: "Ancient Altar Checkpoint" },
+          { x: 3315, y: 560, label: "Greatroot Passage Checkpoint" },
+          { x: 4415, y: 510, label: "Sanctum Stairs Checkpoint" },
+        ],
+        arena: {
+          triggerX: 2340,
+          leftWall: 2080,
+          rightWall: 3115,
+          waves: [
+            [
+              { type: "slime", x: 2280, y: 485 }, { type: "slime", x: 2910, y: 485 },
+              { type: "flybug", x: 2580, y: 270 }, { type: "mushroom", x: 2740, y: 485 },
+            ],
+            [
+              { type: "flybug", x: 2250, y: 280 }, { type: "flybug", x: 2920, y: 280 },
+              { type: "mushroom", x: 2390, y: 485 }, { type: "slime", x: 2660, y: 480, isElite: true, customName: "Elite · Ruins Sentinel Slime" },
+            ],
+          ],
+          rewardChest: { x: 2610, y: 540, lootType: "both", guaranteedRarity: "epic" },
+        },
+        signposts: [
+          { x: 190, y: 582, title: "Stage 2 · Emerald Ruins", text: "Slay Shrooms for Poison clouds — combo with 🔥Fire or ⚡Volt!" },
+          { x: 2170, y: 540, title: "Ahead: Altar Ambush!", text: "Clear 2 waves of monsters to unlock the Epic Altar Chest!" },
+        ],
+        monsters: [
+          // 区域 A
+          { type: "slime", x: 460, y: 530 }, { type: "slime", x: 545, y: 530 },
+          { type: "flybug", x: 600, y: 295 }, { type: "mushroom", x: 830, y: 525 },
+          // 区域 B
+          { type: "slime", x: 1200, y: 500 }, { type: "flybug", x: 1310, y: 315 },
+          { type: "mushroom", x: 1410, y: 495 }, { type: "slime", x: 1640, y: 500 },
+          { type: "flybug", x: 1800, y: 290 },
+          // 区域 D（精英毒蘑菇王 + 毒森群落）
+          { type: "slime", x: 3480, y: 505 }, { type: "mushroom", x: 3610, y: 505 },
+          { type: "flybug", x: 3720, y: 260 },
+          { type: "mushroom", x: 3940, y: 495, isElite: true, customName: "Elite · Venom Shroom Lord" },
+          { type: "slime", x: 4090, y: 505 },
+          // 区域 E
+          { type: "flybug", x: 4600, y: 280 }, { type: "slime", x: 4690, y: 455 },
+          { type: "mushroom", x: 4820, y: 455 },
+        ],
+        chests: [
+          { x: 605, y: 350, lootType: "equip", guaranteedRarity: "rare" },
+          { x: 1445, y: 305, lootType: "rune", guaranteedRarity: "rare" },
+          { x: 3740, y: 295, lootType: "equip", guaranteedRarity: "legendary" },
+          { x: 4625, y: 380, lootType: "both", guaranteedRarity: "epic" },
+        ],
+        portals: [
+          { x: 5025, y: 510, targetMap: "boss", label: "Enter Stage 3: Sky Sanctum" },
+        ],
+        ghost: {
+          name: "Phantom Adventurer · Gale",
+          hint: "A Legendary gear chest hides on the upper cloud bridge above Greatroot Passage! Equip it with Tab!",
+          waypoints: [
+            { x: 330, y: 530 }, { x: 600, y: 300 }, { x: 960, y: 358 },
+            { x: 1280, y: 370 }, { x: 1445, y: 255 }, { x: 1280, y: 370 },
+          ],
+        },
+        lanterns: [{ x: 360, y: 582 }, { x: 1120, y: 552 }, { x: 2210, y: 540 }, { x: 3010, y: 540 }, { x: 3370, y: 560 }, { x: 4470, y: 510 }],
+      },
+
+      boss: {
+        id: "boss", name: "Sky Sanctum", subtitle: "Stage 3 · Sanctum Gauntlet & 3-Phase Boss Showdown",
+        theme: "sunset", bgKey: "bg_boss",
+        width: 3360, height: 680, spawn: { x: 115, y: 490 }, allowAnomaly: false,
+        solids: [
+          // 前段：圣殿浮空长廊（1720px）
+          { x: 0, y: 560, w: 660, h: 160, kind: "temple" },
+          { x: 780, y: 525, w: 620, h: 195, kind: "temple" },
+          { x: 1520, y: 555, w: 280, h: 165, kind: "temple" },
+          // 后段：苍穹主殿 Boss 竞技场（1560px）
+          { x: 1800, y: 562, w: 1560, h: 160, kind: "temple" },
+        ],
+        oneWayPlatforms: [
+          { x: 260, y: 430, w: 195, h: 20, style: "cloud" },
+          { x: 665, y: 445, w: 130, h: 20, style: "cloud" },
+          { x: 920, y: 390, w: 220, h: 20, style: "cloud" },
+          { x: 1220, y: 310, w: 200, h: 20, style: "cloud" },
+          { x: 1410, y: 455, w: 130, h: 20, style: "cloud" },
+          // Boss 主殿三云台
+          { x: 2020, y: 432, w: 215, h: 20, style: "cloud" },
+          { x: 2470, y: 346, w: 225, h: 20, style: "cloud" },
+          { x: 2925, y: 432, w: 215, h: 20, style: "cloud" },
+        ],
+        checkpoints: [
+          { x: 1650, y: 555, label: "Sanctum Gate Checkpoint" },
+        ],
+        bossArenaLeft: 1800,
+        signposts: [
+          { x: 190, y: 560, title: "Stage 3 · Sky Sanctum", text: "Break through the hall, grab the Legendary chest, and face the Guardian!" },
+          { x: 1730, y: 555, title: "Boss Chamber Ahead", text: "In Phase 3 Berserk, the Guardian exposes its core for 2x reaction damage!" },
+        ],
+        monsters: [
+          // 圣殿前段精锐守卫
+          { type: "slime", x: 420, y: 505 }, { type: "flybug", x: 520, y: 300 },
+          { type: "mushroom", x: 890, y: 465 },
+          { type: "flybug", x: 1090, y: 270, isElite: true, customName: "Elite · Sanctum Volt Queen" },
+          { type: "mushroom", x: 1260, y: 465 },
+          // 主殿 Boss
+          { type: "boss_golem", x: 2920, y: 420 },
+        ],
+        chests: [
+          { x: 1315, y: 310, lootType: "equip", guaranteedRarity: "legendary" },
+          { x: 1580, y: 555, lootType: "both", guaranteedRarity: "epic" },
+        ],
+        portals: [
+          { x: 3240, y: 562, targetMap: "tower", label: "Enter: Endless Cloud Tower", lockedUntilBossDead: true },
+        ],
+        ghost: {
+          name: "Phantom Adventurer · Plume",
+          hint: "Claim the Legendary Sanctum chest up high before crossing the checkpoint to challenge the Boss!",
+          waypoints: [{ x: 1620, y: 505 }, { x: 1740, y: 505 }, { x: 1680, y: 505 }],
+        },
+        lanterns: [{ x: 340, y: 560 }, { x: 1030, y: 525 }, { x: 1700, y: 555 }, { x: 2150, y: 562 }, { x: 2990, y: 562 }],
+      },
+
+      tower: {
+        id: "tower", name: "Endless Cloud Tower", subtitle: "Relic choice every 3 floors · Boss & Legendary loot every 5 floors",
+        theme: "twilight", bgKey: "bg_tower",
+        width: 1420, height: 680, spawn: { x: 690, y: 480 },
+        allowAnomaly: true, isTower: true,
+        solids: [{ x: 0, y: 562, w: 1420, h: 160, kind: "temple" }],
+        oneWayPlatforms: [
+          { x: 170, y: 434, w: 230, h: 20, style: "cloud" },
+          { x: 590, y: 344, w: 240, h: 20, style: "cloud" },
+          { x: 1020, y: 434, w: 230, h: 20, style: "cloud" },
+        ],
+        checkpoints: [],
+        signposts: [],
+        monsters: [],
+        chests: [],
+        portals: [],
+        ghost: null,
+        lanterns: [{ x: 450, y: 562 }, { x: 970, y: 562 }],
+      },
+    };
+
+    // =========================================================================
+    // 2. 美术资源加载器（自动烘焙受击白色剪影）
+    // =========================================================================
+    class AssetManager {
+      constructor(manifest) {
+        this.images = {};
+        this.whiteSilhouettes = {};
+        for (const [key, src] of Object.entries(manifest)) {
+          const img = new Image();
+          img.onload = () => {
+            this.images[key] = img;
+            if (!key.startsWith("bg_")) {
+              this.whiteSilhouettes[key] = this.makeTintSilhouette(img, "#ffffff");
+            }
+          };
+          img.src = src;
+        }
+      }
+      makeTintSilhouette(img, color) {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        g.globalCompositeOperation = "source-in";
+        g.fillStyle = color;
+        g.fillRect(0, 0, c.width, c.height);
+        return c;
+      }
+      get(key) { return this.images[key] || null; }
+      getWhite(key) { return this.whiteSilhouettes[key] || null; }
+    }
+
+    // =========================================================================
+    // 3. WebAudio 合成音效引擎
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.ctx = null; this.enabled = true; }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      tone(f0, f1, dur, type = "sine", vol = 0.11, delay = 0) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      noise(dur, vol = 0.08, hp = 600) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        src.connect(f); f.connect(g); g.connect(ctx.destination);
+        src.start();
+      }
+      jump()       { this.tone(260, 520, 0.12, "triangle", 0.09); }
+      doubleJump() { this.tone(420, 780, 0.14, "sine", 0.09); this.tone(660, 990, 0.12, "triangle", 0.06, 0.04); }
+      attack(step) { this.tone(290 + step * 95, 160, 0.09, "triangle", 0.09); }
+      water()      { this.tone(540, 320, 0.14, "sine", 0.1); this.tone(740, 490, 0.1, "sine", 0.06, 0.03); }
+      lightning()  { this.noise(0.18, 0.12, 900); this.tone(920, 140, 0.2, "sawtooth", 0.08); }
+      fire()       { this.noise(0.15, 0.09, 300); this.tone(260, 90, 0.18, "sawtooth", 0.08); }
+      hit()        { this.tone(195, 85, 0.07, "square", 0.06); }
+      hurt()       { this.tone(170, 70, 0.18, "sawtooth", 0.11); }
+      coin()       { this.tone(980, 1340, 0.12, "sine", 0.07); }
+      equipDrop()  { [587, 880, 1174].forEach((f, i) => this.tone(f, f * 1.03, 0.22, "sine", 0.09, i * 0.05)); }
+      chest()      { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.02, 0.2, "triangle", 0.09, i * 0.06)); }
+      levelUp()    { [523, 659, 784, 987, 1318].forEach((f, i) => this.tone(f, f, 0.24, "sine", 0.09, i * 0.065)); }
+      reaction()   {
+        this.tone(440, 880, 0.16, "triangle", 0.11);
+        this.tone(660, 1320, 0.22, "sine", 0.09, 0.04);
+        this.noise(0.14, 0.08, 1200);
+      }
+    }
+
+    // =========================================================================
+    // 4. 输入、工具与厚涂纹理
+    // =========================================================================
+    class InputManager {
+      constructor() {
+        this.down = new Set(); this.pressed = new Set(); this.released = new Set();
+        const prevent = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"]);
+        window.addEventListener("keydown", (e) => {
+          if (prevent.has(e.code)) e.preventDefault();
+          if (!this.down.has(e.code)) this.pressed.add(e.code);
+          this.down.add(e.code);
+        });
+        window.addEventListener("keyup", (e) => {
+          if (this.down.has(e.code)) this.released.add(e.code);
+          this.down.delete(e.code);
+        });
+        window.addEventListener("blur", () => { this.down.clear(); this.pressed.clear(); this.released.clear(); });
+        window.addEventListener("touchstart", () => { document.body.classList.add("touch-mode"); }, { once: true, passive: true });
+        document.querySelectorAll("#touchControls .t-btn").forEach((btn) => {
+          const code = btn.dataset.code;
+          const onDown = (e) => {
+            e.preventDefault();
+            if (!this.down.has(code)) this.pressed.add(code);
+            this.down.add(code);
+            btn.classList.add("active");
+          };
+          const onUp = (e) => {
+            e.preventDefault();
+            if (this.down.has(code)) this.released.add(code);
+            this.down.delete(code);
+            btn.classList.remove("active");
+          };
+          btn.addEventListener("pointerdown", onDown);
+          btn.addEventListener("pointerup", onUp);
+          btn.addEventListener("pointercancel", onUp);
+          btn.addEventListener("pointerleave", onUp);
+        });
+      }
+      isDown(...codes) { return codes.some((c) => this.down.has(c)); }
+      justPressed(...codes) { return codes.some((c) => this.pressed.has(c)); }
+      justReleased(...codes) { return codes.some((c) => this.released.has(c)); }
+      endFrame() { this.pressed.clear(); this.released.clear(); }
+    }
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const approach = (c, t, d) => c < t ? Math.min(c + d, t) : Math.max(c - d, t);
+    const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+    const rectsOverlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
+      ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function createPainterlyPattern(ctx, kind) {
+      const c = document.createElement("canvas");
+      c.width = 96; c.height = 96;
+      const g = c.getContext("2d");
+      if (kind === "dirt") {
+        g.fillStyle = "#5c3f30"; g.fillRect(0, 0, 96, 96);
+        const stones = [
+          [6,10,34,22,"#6e4d3b"],[48,8,40,24,"#4f3527"],[14,40,44,24,"#674736"],
+          [64,42,26,22,"#765440"],[4,70,36,20,"#503528"],[46,70,44,22,"#694836"],
+        ];
+        for (const [x,y,w,h,col] of stones) {
+          g.fillStyle = col; roundRect(g, x, y, w, h, 8); g.fill();
+          g.strokeStyle = "rgba(38,22,14,0.45)"; g.lineWidth = 1.5; g.stroke();
+          g.fillStyle = "rgba(255,228,190,0.11)"; roundRect(g, x+3, y+2, w-6, 4, 2); g.fill();
+        }
+      } else if (kind === "stone") {
+        g.fillStyle = "#566378"; g.fillRect(0, 0, 96, 96);
+        const blocks = [[2,2,44,44],[50,2,44,44],[26,50,44,44],[-22,50,44,44],[74,50,44,44]];
+        for (const [x,y,w,h] of blocks) {
+          const gr = g.createLinearGradient(x, y, x, y + h);
+          gr.addColorStop(0, "#7c8ca3"); gr.addColorStop(1, "#505d73");
+          g.fillStyle = gr; roundRect(g, x, y, w, h, 5); g.fill();
+          g.strokeStyle = "#2b3445"; g.lineWidth = 1.8; g.stroke();
+          g.fillStyle = "rgba(255,255,255,0.16)"; g.fillRect(x+4, y+3, w-8, 3);
+        }
+      } else {
+        g.fillStyle = "#3c3354"; g.fillRect(0, 0, 96, 96);
+        const tiles = [[3,3,90,42],[3,50,42,42],[51,50,42,42]];
+        for (const [x,y,w,h] of tiles) {
+          const gr = g.createLinearGradient(x, y, x, y + h);
+          gr.addColorStop(0, "#5c507a"); gr.addColorStop(1, "#3f3659");
+          g.fillStyle = gr; roundRect(g, x, y, w, h, 4); g.fill();
+          g.strokeStyle = "#221b35"; g.lineWidth = 1.8; g.stroke();
+          g.strokeStyle = "rgba(246,211,128,0.25)"; g.lineWidth = 1.2; g.strokeRect(x+6, y+6, w-12, h-12);
+        }
+      }
+      return ctx.createPattern(c, "repeat");
+    }
+
+    function formatEquipStats(stats) {
+      const parts = [];
+      if (stats.atk) parts.push(`ATK +${stats.atk}`);
+      if (stats.hp) parts.push(`HP +${stats.hp}`);
+      if (stats.speedPct) parts.push(`SPD +${Math.round(stats.speedPct * 100)}%`);
+      if (stats.cdr) parts.push(`CDR -${Math.round(stats.cdr * 100)}%`);
+      if (stats.reactionBonus) parts.push(`Reaction +${Math.round(stats.reactionBonus * 100)}%`);
+      if (stats.goldBonus) parts.push(`Gold +${Math.round(stats.goldBonus * 100)}%`);
+      return parts.join(" · ");
+    }
+
+    // =========================================================================
+    // 5. 特效与氛围系统
+    // =========================================================================
+    class VFXSystem {
+      constructor() {
+        this.particles = []; this.bolts = []; this.rings = [];
+        this.zones = []; this.texts = []; this.afterimages = [];
+        this.ambientMotes = [];
+        for (let i = 0; i < 48; i++) {
+          this.ambientMotes.push({
+            x: Math.random() * GAME_CONFIG.width, y: Math.random() * GAME_CONFIG.height,
+            r: 1.4 + Math.random() * 2.8, vx: -14 - Math.random() * 22,
+            vy: -5 + Math.random() * 14, phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+      clearWorld() {
+        this.particles.length = 0; this.bolts.length = 0; this.rings.length = 0;
+        this.zones.length = 0; this.texts.length = 0; this.afterimages.length = 0;
+      }
+      addAfterimage(imgKey, x, y, drawW, drawH, facing) {
+        this.afterimages.push({ imgKey, x, y, drawW, drawH, facing, life: 0.22, maxLife: 0.22 });
+      }
+      emit(x, y, count, opts = {}) {
+        const { color = "#fff", speedMin = 40, speedMax = 150, angleMin = 0, angleMax = Math.PI * 2,
+                sizeMin = 3, sizeMax = 7, lifeMin = 0.2, lifeMax = 0.5, gravity = 260, glow = false, shape = "circle" } = opts;
+        for (let i = 0; i < count; i++) {
+          if (this.particles.length > 380) break;
+          const a = angleMin + Math.random() * (angleMax - angleMin);
+          const s = speedMin + Math.random() * (speedMax - speedMin);
+          const life = lifeMin + Math.random() * (lifeMax - lifeMin);
+          this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: sizeMin + Math.random() * (sizeMax - sizeMin), color, life, maxLife: life, gravity, glow, shape });
+        }
+      }
+      addRing(x, y, maxRadius, color, lineWidth = 4, duration = 0.32) {
+        this.rings.push({ x, y, r: 8, maxRadius, color, lineWidth, life: duration, maxLife: duration });
+      }
+      addLightning(x1, y1, x2, y2, color = "#60a5fa", core = "#ffffff", duration = 0.24) {
+        const pts = [{ x: x1, y: y1 }];
+        for (let i = 1; i < 8; i++) {
+          const t = i / 8, j = 20 * (1 - Math.abs(t - 0.5));
+          pts.push({ x: lerp(x1, x2, t) + (Math.random() * 2 - 1) * j, y: lerp(y1, y2, t) + (Math.random() * 2 - 1) * j * 0.55 });
+        }
+        pts.push({ x: x2, y: y2 });
+        this.bolts.push({ pts, color, core, life: duration, maxLife: duration });
+      }
+      addZone(x, y, radius, duration, dps, color, secondaryColor, element = null) {
+        this.zones.push({ x, y, radius, life: duration, maxLife: duration, dps, tickTimer: 0.1, color, secondaryColor, element });
+      }
+      addText(x, y, text, color = "#ffffff", size = 16, big = false) {
+        this.texts.push({ x: x + (Math.random() * 14 - 7), y, vy: big ? -60 : -48, text, color, size, big, life: big ? 1.2 : 0.8, maxLife: big ? 1.2 : 0.8 });
+      }
+
+      update(dt, game) {
+        for (const m of this.ambientMotes) {
+          m.x += m.vx * dt; m.y += (m.vy + Math.sin(game.time * 1.9 + m.phase) * 11) * dt;
+          if (m.x < -12) m.x = GAME_CONFIG.width + 12;
+          if (m.y < -12) m.y = GAME_CONFIG.height + 12;
+          if (m.y > GAME_CONFIG.height + 12) m.y = -12;
+        }
+        for (let i = this.afterimages.length - 1; i >= 0; i--) {
+          this.afterimages[i].life -= dt;
+          if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
+        }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+          p.vy += p.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        }
+        for (let i = this.bolts.length - 1; i >= 0; i--) {
+          this.bolts[i].life -= dt;
+          if (this.bolts[i].life <= 0) this.bolts.splice(i, 1);
+        }
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+          const r = this.rings[i];
+          r.life -= dt;
+          if (r.life <= 0) { this.rings.splice(i, 1); continue; }
+          const t = 1 - r.life / r.maxLife;
+          r.r = lerp(8, r.maxRadius, 1 - Math.pow(1 - t, 3));
+        }
+        for (let i = this.zones.length - 1; i >= 0; i--) {
+          const z = this.zones[i];
+          z.life -= dt;
+          if (z.life <= 0) { this.zones.splice(i, 1); continue; }
+          if (Math.random() < 0.45) {
+            this.emit(z.x + (Math.random() * 2 - 1) * z.radius * 0.85, z.y - 4, 1, {
+              color: Math.random() < 0.5 ? z.color : z.secondaryColor, speedMin: 25, speedMax: 78,
+              angleMin: -Math.PI * 0.65, angleMax: -Math.PI * 0.35, sizeMin: 3, sizeMax: 6.5, lifeMin: 0.25, lifeMax: 0.52, gravity: -45, glow: true,
+            });
+          }
+          z.tickTimer -= dt;
+          if (z.tickTimer <= 0) {
+            z.tickTimer = 0.5;
+            for (const m of game.monsters) {
+              if (!m.dead && Math.abs(m.centerX - z.x) <= z.radius + m.w * 0.4 && Math.abs(m.bottom - z.y) <= 62) {
+                game.damageMonster(m, z.dps * 0.5, z.element, { isDot: true });
+              }
+            }
+          }
+        }
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const t = this.texts[i];
+          t.life -= dt;
+          if (t.life <= 0) { this.texts.splice(i, 1); continue; }
+          t.y += t.vy * dt; t.vy *= Math.pow(0.25, dt);
+        }
+      }
+
+      renderAfterimages(ctx, assets) {
+        for (const ai of this.afterimages) {
+          const img = assets.getWhite(ai.imgKey) || assets.get(ai.imgKey);
+          if (!img) continue;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = (ai.life / ai.maxLife) * 0.34;
+          ctx.translate(ai.x, ai.y); ctx.scale(ai.facing, 1);
+          ctx.drawImage(img, -ai.drawW * 0.5, -ai.drawH, ai.drawW, ai.drawH);
+          ctx.restore();
+        }
+      }
+
+      renderWorld(ctx) {
+        for (const z of this.zones) {
+          const alpha = clamp(z.life / 0.8, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.72 * alpha;
+          const grad = ctx.createRadialGradient(z.x, z.y - 6, 6, z.x, z.y - 6, z.radius);
+          grad.addColorStop(0, z.color); grad.addColorStop(0.6, z.secondaryColor); grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.ellipse(z.x, z.y - 4, z.radius, 22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        for (const p of this.particles) {
+          const a = clamp(p.life / p.maxLife, 0, 1);
+          ctx.save();
+          if (p.glow) ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = a; ctx.fillStyle = p.color;
+          const s = p.size * (0.35 + 0.65 * a);
+          if (p.shape === "circle") { ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.6, 0, Math.PI * 2); ctx.fill(); }
+          else ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+          ctx.restore();
+        }
+        for (const r of this.rings) {
+          const a = clamp(r.life / r.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * 0.92;
+          ctx.strokeStyle = r.color; ctx.lineWidth = r.lineWidth * a;
+          ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        for (const b of this.bolts) {
+          const a = clamp(b.life / b.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a;
+          ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.strokeStyle = b.color; ctx.lineWidth = 9 * a;
+          ctx.beginPath(); b.pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke();
+          ctx.strokeStyle = b.core; ctx.lineWidth = 2.8 * a; ctx.stroke();
+          ctx.restore();
+        }
+        for (const t of this.texts) {
+          const a = clamp(t.life / (t.maxLife * 0.4), 0, 1);
+          const pop = t.big ? (1 + Math.max(0, (t.life / t.maxLife - 0.72) * 1.5)) : 1;
+          ctx.save();
+          ctx.globalAlpha = a; ctx.translate(t.x, t.y); ctx.scale(pop, pop);
+          ctx.font = `900 ${t.size}px "Microsoft YaHei", sans-serif`;
+          ctx.textAlign = "center"; ctx.lineWidth = t.big ? 5.5 : 3.5;
+          ctx.strokeStyle = "rgba(12, 18, 34, 0.94)"; ctx.strokeText(t.text, 0, 0);
+          ctx.fillStyle = t.color; ctx.fillText(t.text, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      renderAmbient(ctx, theme) {
+        const col = theme === "sunset" ? "#ffd166" : (theme === "forest" ? "#d9f99d" : (theme === "twilight" ? "#c4b5fd" : "#fff9db"));
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const m of this.ambientMotes) {
+          ctx.globalAlpha = 0.24 + 0.28 * Math.sin(m.phase + performance.now() * 0.0022);
+          const g = ctx.createRadialGradient(m.x, m.y, 0.5, m.x, m.y, m.r * 2.4);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, col); g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. 玩家（4 槽位装备系统 + 装备流派特效 + 符文 + 遗物）
+    // =========================================================================
+    class Player {
+      constructor() {
+        this.level = 1;
+        this.xp = 0;
+        this.xpToNext = 65;
+        this.gold = 0;
+        this.totalGoldEarned = 0;
+        this.runeShards = 0;
+
+        // 4 个装备槽位 + 装备背包（开局赠送一套基础学徒装备 + 背包 1 件稀有装备供立刻体验！）
+        this.equipment = {
+          weapon:    this.createEquipInstance("staff_oak"),
+          hat:       this.createEquipInstance("hat_traveler"),
+          cloak:     null,
+          accessory: null,
+        };
+        this.equipBag = [
+          this.createEquipInstance("hat_feather"), // 让玩家开局打开 Tab 就能试穿三段跳帽！
+        ];
+
+        // 符文背包与 3 技能槽
+        this.runeBag = [
+          this.makeRune("split", "rare"),
+          this.makeRune("homing", "common"),
+          this.makeRune("ember", "common"),
+        ];
+        this.skillRunes = { K: [null, null, null], L: [null, null, null], U: [null, null, null] };
+        this.relics = [];
+        this.cooldowns = { K: 0, L: 0, U: 0 };
+
+        // 装备特效计数器
+        this.normalAttackCounter = 0;
+        this.chronoTimer = 7.0;
+        this.phoenixUsedInMap = false;
+        this.usedAirJumpBeforeLand = false;
+
+        this.maxHp = this.getStats().maxHp;
+        this.hp = this.maxHp;
+        this.resetPos(110, 480);
+      }
+
+      createEquipInstance(templateId) {
+        const tpl = EQUIPMENT_POOL.find((e) => e.id === templateId) || EQUIPMENT_POOL[0];
+        return {
+          uid: "eq_" + Math.random().toString(36).slice(2, 9),
+          ...tpl,
+          stats: { ...tpl.stats },
+        };
+      }
+
+      makeRune(typeId, rarityId) {
+        return { uid: "r_" + Math.random().toString(36).slice(2, 9), type: typeId, rarity: rarityId };
+      }
+
+      hasRelic(id) { return this.relics.includes(id); }
+
+      hasEquipEffect(effectId) {
+        return Object.values(this.equipment).some((eq) => eq && eq.effect === effectId);
+      }
+
+      getStats() {
+        let atk = PLAYER_CONFIG.baseAtk + (this.level - 1) * 3;
+        let hp = PLAYER_CONFIG.baseHp + (this.level - 1) * 15;
+        let speedPct = 0;
+        let cdr = this.hasRelic("glass_haste") ? 0.20 : 0;
+        let reactionBonus = 0;
+        let goldBonus = 0;
+
+        for (const eq of Object.values(this.equipment)) {
+          if (!eq) continue;
+          if (eq.stats.atk) atk += eq.stats.atk;
+          if (eq.stats.hp) hp += eq.stats.hp;
+          if (eq.stats.speedPct) speedPct += eq.stats.speedPct;
+          if (eq.stats.cdr) cdr += eq.stats.cdr;
+          if (eq.stats.reactionBonus) reactionBonus += eq.stats.reactionBonus;
+          if (eq.stats.goldBonus) goldBonus += eq.stats.goldBonus;
+        }
+
+        // 贪婪赏金指环特效：每 15 金币 +1 攻击（最高 +14）
+        if (this.hasEquipEffect("greed_power")) {
+          atk += Math.min(14, Math.floor(this.totalGoldEarned / 15));
+        }
+
+        const maxHp = Math.round(this.hasRelic("glass_haste") ? hp * 0.8 : hp);
+        return {
+          atk,
+          maxHp,
+          speedMult: 1 + speedPct,
+          cdr: clamp(cdr, 0, 0.65),
+          reactionMult: 1 + reactionBonus,
+          goldMult: 1 + goldBonus,
+          maxAirJumps: PLAYER_CONFIG.maxAirJumps + (this.hasEquipEffect("triple_jump") ? 1 : 0),
+          elementDuration: this.hasEquipEffect("long_element") ? 6.0 : GAME_CONFIG.elementDuration,
+          reactionRadiusMult: this.hasEquipEffect("long_element") ? 1.35 : 1.0,
+        };
+      }
+
+      syncMaxHp() {
+        const nextMax = this.getStats().maxHp;
+        const diff = nextMax - this.maxHp;
+        this.maxHp = nextMax;
+        if (diff > 0) this.hp = Math.min(this.maxHp, this.hp + diff);
+        else this.hp = Math.min(this.maxHp, this.hp);
+      }
+
+      resetPos(x, y) {
+        this.x = x; this.y = y;
+        this.w = PLAYER_CONFIG.width; this.h = PLAYER_CONFIG.height;
+        this.vx = 0; this.vy = 0; this.facing = 1;
+        this.grounded = false; this.wasGrounded = false;
+        this.isOnOneWay = false; this.standingPlatform = null;
+        this.coyoteTimer = 0; this.jumpBufferTimer = 0;
+        this.airJumpsLeft = this.getStats().maxAirJumps;
+        this.dropThroughTimer = 0; this.ignoredPlatform = null;
+        this.invulnTimer = 0;
+        this.attackTimer = 0; this.comboStep = 0; this.comboResetTimer = 0;
+        this.swingArcTimer = 0; this.swingColor = "#7dd3fc";
+        this.scaleX = 1; this.scaleY = 1; this.tilt = 0;
+        this.animTime = 0; this.runDustTimer = 0; this.afterimageTimer = 0;
+        this.usedAirJumpBeforeLand = false;
+      }
+
+      get centerX() { return this.x + this.w / 2; }
+      get centerY() { return this.y + this.h / 2; }
+      get bottom()  { return this.y + this.h; }
+
+      gainXp(amount, game) {
+        this.xp += amount;
+        while (this.xp >= this.xpToNext) {
+          this.xp -= this.xpToNext;
+          this.level += 1;
+          this.xpToNext = Math.round(this.xpToNext * 1.35 + 25);
+          this.syncMaxHp();
+          this.hp = this.maxHp;
+          game.sfx.levelUp();
+          game.vfx.addRing(this.centerX, this.centerY, 95, "#fde047", 5, 0.45);
+          game.vfx.addText(this.centerX, this.y - 28, `✨ LEVEL UP! Lv.${this.level}`, "#fde047", 20, true);
+        }
+      }
+
+      takeDamage(amount, knockDir, game) {
+        if (this.invulnTimer > 0) return;
+        this.hp = Math.max(0, this.hp - Math.round(amount));
+        this.invulnTimer = PLAYER_CONFIG.invulnDuration;
+        this.vx = knockDir * 245; this.vy = -245;
+        this.scaleX = 1.24; this.scaleY = 0.78;
+        game.sfx.hurt();
+        game.shake(0.18, 7.5);
+        game.vfx.addText(this.centerX, this.y - 14, `-${Math.round(amount)}`, "#ff595e", 17);
+        game.vfx.emit(this.centerX, this.centerY, 10, { color: "#ff595e", glow: true, speedMin: 60, speedMax: 185 });
+
+        // 装备特效：荆棘藤蔓披风（受伤爆发毒刺新星）
+        if (this.hasEquipEffect("thorn_nova")) {
+          game.vfx.addRing(this.centerX, this.centerY, 160, "#4ade80", 5, 0.36);
+          const atk = this.getStats().atk;
+          for (const m of game.monsters) {
+            if (!m.dead && dist(this.centerX, this.centerY, m.centerX, m.centerY) <= 165) {
+              game.damageMonster(m, atk * 0.9, "poison", { knockX: Math.sign(m.centerX - this.centerX) * 280 });
+            }
+          }
+        }
+
+        if (this.hp <= 0) {
+          // 装备特效：凤凰炽羽披风（每关一次涅槃重生！）
+          if (this.hasEquipEffect("phoenix_revive") && !this.phoenixUsedInMap) {
+            this.phoenixUsedInMap = true;
+            this.hp = Math.round(this.maxHp * 0.55);
+            this.invulnTimer = 1.6;
+            game.sfx.reaction();
+            game.shake(0.35, 11);
+            game.vfx.addRing(this.centerX, this.centerY, 260, "#fb923c", 7, 0.45);
+            game.showBanner("🔥 Phoenix Cloak Triggered — Reborn in Flames!", "#fb923c", 3.0);
+            const atk = this.getStats().atk;
+            for (const m of game.monsters) {
+              if (!m.dead && dist(this.centerX, this.centerY, m.centerX, m.centerY) <= 280) {
+                game.damageMonster(m, atk * 2.2, "fire", { knockX: Math.sign(m.centerX - this.centerX) * 350 });
+              }
+            }
+            return;
+          }
+
+          // 弹出原地复活（激励视频）或存档点复活选择
+          game.openRevivePrompt();
+        }
+      }
+
+      getSkillModifiers(skillKey) {
+        const stats = this.getStats();
+        const runes = this.skillRunes[skillKey].filter(Boolean);
+        let cdMult = 1 - stats.cdr;
+        let dmgMult = 1.0;
+        const flags = { pierce: 0, split: 0, ember: 0, homing: 0, echo: 0 };
+        for (const r of runes) {
+          const rar = RARITY_META[r.rarity].mult;
+          dmgMult *= (0.94 + rar * 0.08);
+          if (r.type === "haste") { cdMult *= 0.7; dmgMult *= 0.85; }
+          else if (flags[r.type] !== undefined) flags[r.type] += 1;
+        }
+        return { cdMult: Math.max(0.25, cdMult), dmgMult, flags };
+      }
+
+      update(dt, input, game) {
+        const stats = this.getStats();
+        this.animTime += dt;
+        this.wasGrounded = this.grounded;
+        if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+        if (this.attackTimer > 0) this.attackTimer = Math.max(0, this.attackTimer - dt);
+        if (this.swingArcTimer > 0) this.swingArcTimer = Math.max(0, this.swingArcTimer - dt);
+        if (this.afterimageTimer > 0) this.afterimageTimer = Math.max(0, this.afterimageTimer - dt);
+        if (this.comboResetTimer > 0) {
+          this.comboResetTimer -= dt;
+          if (this.comboResetTimer <= 0) this.comboStep = 0;
+        }
+        for (const k of ["K", "L", "U"]) {
+          if (this.cooldowns[k] > 0) this.cooldowns[k] = Math.max(0, this.cooldowns[k] - dt);
+        }
+
+        // 装备特效：时光魔导怀表（每 7 秒重置最长冷却技能）
+        if (this.hasEquipEffect("chrono_reset")) {
+          this.chronoTimer -= dt;
+          if (this.chronoTimer <= 0) {
+            this.chronoTimer = 7.0;
+            let bestK = null, maxCd = 0.25;
+            for (const k of ["K", "L", "U"]) {
+              if (this.cooldowns[k] > maxCd) { maxCd = this.cooldowns[k]; bestK = k; }
+            }
+            if (bestK) {
+              this.cooldowns[bestK] = 0;
+              game.sfx.coin();
+              game.vfx.addText(this.centerX, this.y - 22, `⏱️ Reset [${bestK}]!`, "#fde047", 14);
+            }
+          }
+        }
+
+        const left = input.isDown("ArrowLeft", "KeyA");
+        const right = input.isDown("ArrowRight", "KeyD");
+        const down = input.isDown("ArrowDown", "KeyS");
+        const jumpPressed = input.justPressed("Space");
+        const jumpReleased = input.justReleased("Space");
+
+        let dir = 0;
+        if (left) dir -= 1;
+        if (right) dir += 1;
+        if (dir !== 0) this.facing = dir;
+
+        const maxSpd = PLAYER_CONFIG.maxSpeed * stats.speedMult;
+        const accel = this.grounded ? PLAYER_CONFIG.groundAccel : PLAYER_CONFIG.airAccel;
+        const decel = this.grounded ? PLAYER_CONFIG.groundDecel : PLAYER_CONFIG.airDecel;
+        if (dir !== 0) {
+          const turnBoost = (this.vx !== 0 && Math.sign(this.vx) !== dir) ? 1.85 : 1.0;
+          this.vx = approach(this.vx, dir * maxSpd, accel * turnBoost * dt);
+        } else {
+          this.vx = approach(this.vx, 0, decel * dt);
+        }
+
+        if (this.grounded) {
+          this.coyoteTimer = PLAYER_CONFIG.coyoteTime;
+          this.airJumpsLeft = stats.maxAirJumps;
+        } else {
+          this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+        }
+
+        if (this.dropThroughTimer > 0) {
+          this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
+          if (this.dropThroughTimer === 0) this.ignoredPlatform = null;
+        }
+
+        let dropped = false;
+        if (jumpPressed && down && this.grounded && this.isOnOneWay) {
+          this.ignoredPlatform = this.standingPlatform;
+          this.dropThroughTimer = PLAYER_CONFIG.dropThroughTime;
+          this.y += 3; this.vy = 92;
+          this.grounded = false; this.isOnOneWay = false;
+          this.coyoteTimer = 0; this.jumpBufferTimer = 0;
+          dropped = true;
+        }
+
+        if (jumpPressed && !dropped) this.jumpBufferTimer = PLAYER_CONFIG.jumpBufferTime;
+        else this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+
+        if (this.jumpBufferTimer > 0) {
+          if (this.grounded || this.coyoteTimer > 0) {
+            this.vy = -PLAYER_CONFIG.jumpSpeed;
+            this.grounded = false; this.isOnOneWay = false;
+            this.coyoteTimer = 0; this.jumpBufferTimer = 0;
+            this.scaleX = 0.80; this.scaleY = 1.22;
+            game.sfx.jump();
+            game.vfx.emit(this.centerX, this.bottom, 8, {
+              color: "#fff8e8", speedMin: 35, speedMax: 110, angleMin: -Math.PI * 0.9, angleMax: -Math.PI * 0.1,
+              sizeMin: 3, sizeMax: 6, lifeMin: 0.18, lifeMax: 0.32,
+            });
+            this.triggerJumpRelic(game);
+          } else if (jumpPressed && this.airJumpsLeft > 0) {
+            this.vy = -PLAYER_CONFIG.doubleJumpSpeed;
+            this.airJumpsLeft -= 1; this.jumpBufferTimer = 0;
+            this.usedAirJumpBeforeLand = true;
+            this.scaleX = 0.78; this.scaleY = 1.25;
+            this.afterimageTimer = 0.24;
+            game.sfx.doubleJump();
+            game.vfx.addRing(this.centerX, this.bottom, 38, "#bae6fd", 3.8, 0.3);
+            game.vfx.emit(this.centerX, this.bottom, 10, { color: "#e0f2fe", speedMin: 45, speedMax: 130, gravity: -20, glow: true });
+            this.triggerJumpRelic(game);
+          }
+        }
+
+        if (jumpReleased && this.vy < -180) this.vy *= PLAYER_CONFIG.jumpCutMultiplier;
+
+        const gravScale = (game.activeAnomaly && game.activeAnomaly.id === "low_gravity") ? 0.5 : 1.0;
+        this.vy = Math.min(GAME_CONFIG.maxFallSpeed, this.vy + GAME_CONFIG.gravity * gravScale * dt);
+
+        this.moveAndCollideX(dt, game);
+        this.moveAndCollideY(dt, game.map);
+
+        if (!this.wasGrounded && this.grounded) {
+          this.scaleX = 1.20; this.scaleY = 0.82;
+          game.vfx.emit(this.centerX, this.bottom, 6, {
+            color: "#e9f5db", speedMin: 30, speedMax: 90, angleMin: -Math.PI * 0.95, angleMax: -Math.PI * 0.05,
+            sizeMin: 3, sizeMax: 5, lifeMin: 0.15, lifeMax: 0.28,
+          });
+          // 装备特效：疾风幻影斗篷（空中跳落地风刃冲击波！）
+          if (this.usedAirJumpBeforeLand && this.hasEquipEffect("wind_land")) {
+            game.vfx.addRing(this.centerX, this.bottom, 145, "#a5f3fc", 5, 0.3);
+            for (const m of game.monsters) {
+              if (!m.dead && dist(this.centerX, this.bottom, m.centerX, m.centerY) <= 150) {
+                game.damageMonster(m, stats.atk * 0.85, null, { knockX: Math.sign(m.centerX - this.centerX) * 230 });
+              }
+            }
+          }
+          this.usedAirJumpBeforeLand = false;
+        }
+
+        if (this.grounded && Math.abs(this.vx) > 155) {
+          this.runDustTimer -= dt;
+          if (this.runDustTimer <= 0) {
+            this.runDustTimer = 0.13;
+            game.vfx.emit(this.centerX - this.facing * 10, this.bottom, 2, {
+              color: "#f4f9e8", speedMin: 15, speedMax: 45, angleMin: -Math.PI * 0.85, angleMax: -Math.PI * 0.15,
+              sizeMin: 2.5, sizeMax: 4.5, lifeMin: 0.15, lifeMax: 0.26,
+            });
+          }
+        }
+
+        if (this.afterimageTimer > 0 && Math.random() < 0.45) {
+          game.vfx.addAfterimage("hero_mage", this.centerX, this.bottom, 76, 83, this.facing);
+        }
+
+        if (this.y > game.map.height + 120) {
+          this.resetPos(game.checkpoint.x, game.checkpoint.y);
+          game.vfx.addRing(this.centerX, this.centerY, 55, "#fde047", 4, 0.35);
+        }
+
+        if (input.justPressed("KeyJ") && this.attackTimer <= 0) this.doNormalAttack(game);
+        if (input.justPressed("KeyK") && this.cooldowns.K <= 0) game.castSkill("K", false);
+        if (input.justPressed("KeyL") && this.cooldowns.L <= 0) game.castSkill("L", false);
+        if (input.justPressed("KeyU") && this.cooldowns.U <= 0) game.castSkill("U", false);
+
+        const spring = 1 - Math.exp(-14 * dt);
+        this.scaleX += (1 - this.scaleX) * spring;
+        this.scaleY += (1 - this.scaleY) * spring;
+        const targetTilt = (this.vx / maxSpd) * 0.11 + (this.swingArcTimer > 0 ? 0.12 : 0);
+        this.tilt += (targetTilt - this.tilt) * spring;
+      }
+
+      triggerJumpRelic(game) {
+        if (!this.hasRelic("jump_wave")) return;
+        const atk = this.getStats().atk;
+        game.vfx.addRing(this.centerX, this.bottom, 115, "#72efdd", 4.5, 0.3);
+        for (const m of game.monsters) {
+          if (!m.dead && dist(this.centerX, this.centerY, m.centerX, m.centerY) <= 120) {
+            game.damageMonster(m, atk * 0.75, null, { knockX: Math.sign(m.centerX - this.centerX) * 200 });
+          }
+        }
+      }
+
+      doNormalAttack(game) {
+        this.comboStep = (this.comboStep % 3) + 1;
+        this.normalAttackCounter += 1;
+        this.comboResetTimer = 0.72;
+        this.attackTimer = this.comboStep === 3 ? 0.30 : 0.19;
+        this.swingArcTimer = 0.18;
+        this.scaleX = 1.14; this.scaleY = 0.90;
+        game.sfx.attack(this.comboStep);
+
+        const base = this.getStats().atk;
+        if (this.comboStep === 1) {
+          this.swingColor = "#a5f3fc";
+          game.spawnProjectile({
+            x: this.centerX + this.facing * 26, y: this.centerY - 4,
+            vx: this.facing * 575, vy: 0, radius: 9,
+            dmg: base * 0.9, element: null, color: "#a5f3fc", life: 0.40,
+          });
+        } else if (this.comboStep === 2) {
+          // 装备特效：霜语冰晶杖让第 2 段也附带寒冰！
+          const isFrost = this.hasEquipEffect("frost_combo2");
+          this.swingColor = isFrost ? "#7dd3fc" : "#c4b5fd";
+          [-50, 50].forEach((vy) => {
+            game.spawnProjectile({
+              x: this.centerX + this.facing * 26, y: this.centerY - 4,
+              vx: this.facing * 595, vy, radius: 8.5,
+              dmg: base * 0.68, element: isFrost ? "ice" : null, color: this.swingColor, life: 0.40,
+            });
+          });
+        } else {
+          this.swingColor = "#7dd3fc";
+          this.afterimageTimer = 0.16;
+          game.spawnProjectile({
+            x: this.centerX + this.facing * 28, y: this.centerY - 6,
+            vx: this.facing * 540, vy: 0, radius: 13,
+            dmg: base * 1.28, element: "ice", color: "#7dd3fc", life: 0.58, aoeRadius: 54,
+          });
+          game.vfx.emit(this.centerX + this.facing * 28, this.centerY - 6, 9, { color: "#bae6fd", glow: true, speedMin: 40, speedMax: 135 });
+        }
+
+        // 装备特效：引雷织云法杖（每 3 次普攻自动天降小雷击）
+        if (this.hasEquipEffect("auto_thunder") && this.normalAttackCounter % 3 === 0) {
+          let best = null, bestD = 380;
+          for (const m of game.monsters) {
+            if (!m.dead) {
+              const d = dist(this.centerX, this.centerY, m.centerX, m.centerY);
+              if (d < bestD) { bestD = d; best = m; }
+            }
+          }
+          if (best) {
+            game.executeLightningStrike(best.centerX, best.bottom, base * 0.65, {}, false);
+          }
+        }
+      }
+
+      moveAndCollideX(dt, game) {
+        const map = game.map;
+        this.x += this.vx * dt;
+        const minX = game.arenaActive ? game.arenaBounds.left : 0;
+        const maxX = game.arenaActive ? game.arenaBounds.right : map.width;
+        if (this.x < minX) { this.x = minX; this.vx = 0; }
+        else if (this.x + this.w > maxX) { this.x = maxX - this.w; this.vx = 0; }
+
+        for (const s of map.solids) {
+          if (rectsOverlap(this.x, this.y, this.w, this.h, s.x, s.y, s.w, s.h)) {
+            if (this.vx > 0) this.x = s.x - this.w;
+            else if (this.vx < 0) this.x = s.x + s.w;
+            this.vx = 0;
+          }
+        }
+      }
+
+      moveAndCollideY(dt, map) {
+        const prevBottom = this.y + this.h;
+        this.y += this.vy * dt;
+        this.grounded = false; this.isOnOneWay = false; this.standingPlatform = null;
+
+        for (const s of map.solids) {
+          if (rectsOverlap(this.x, this.y, this.w, this.h, s.x, s.y, s.w, s.h)) {
+            if (this.vy >= 0) { this.y = s.y - this.h; this.vy = 0; this.grounded = true; this.standingPlatform = s; }
+            else { this.y = s.y + s.h; this.vy = 0; }
+          }
+        }
+
+        if (!this.grounded && this.vy >= 0) {
+          for (const p of map.oneWayPlatforms) {
+            if (p === this.ignoredPlatform && this.dropThroughTimer > 0) continue;
+            if (this.x + this.w > p.x + 2 && this.x < p.x + p.w - 2 && prevBottom <= p.y + 8 && this.y + this.h >= p.y) {
+              this.y = p.y - this.h; this.vy = 0; this.grounded = true; this.isOnOneWay = true; this.standingPlatform = p;
+              break;
+            }
+          }
+        }
+      }
+
+      render(ctx, assets) {
+        if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0) return;
+
+        ctx.save();
+        const running = this.grounded && Math.abs(this.vx) > 25;
+        const hopBob = running ? Math.abs(Math.sin(this.animTime * 14)) * -6 : Math.sin(this.animTime * 3.2) * 1.5;
+        const breatheY = 1 + Math.sin(this.animTime * 3.8) * 0.02;
+
+        ctx.translate(Math.round(this.centerX), Math.round(this.bottom));
+        if (this.grounded) {
+          ctx.fillStyle = "rgba(12, 22, 38, 0.36)";
+          ctx.beginPath(); ctx.ellipse(0, 1, 22, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 若穿戴传说武器或王冠，周身散发柔和金色流光
+        const hasLegendary = Object.values(this.equipment).some((e) => e && e.rarity === "legendary");
+        if (hasLegendary) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const lg = ctx.createRadialGradient(0, -34, 6, 0, -34, 46);
+          lg.addColorStop(0, "rgba(255, 228, 130, 0.25)");
+          lg.addColorStop(1, "rgba(255, 228, 130, 0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(0, -34, 46, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.translate(0, hopBob);
+        ctx.rotate(this.tilt * this.facing);
+        ctx.scale(this.facing * this.scaleX, this.scaleY * breatheY);
+
+        const img = assets.get("hero_mage");
+        if (img) {
+          const drawH = 82, drawW = drawH * (img.width / img.height);
+          ctx.drawImage(img, -drawW * 0.46, -drawH + 5, drawW, drawH);
+
+          // 法杖动态水晶脉冲光（颜色随所装备武器变化！）
+          const staffGlowCol = this.equipment.weapon?.rarity === "legendary"
+            ? "rgba(251,146,60,0.55)"
+            : (this.equipment.weapon?.rarity === "epic" ? "rgba(192,132,252,0.55)" : "rgba(56,189,248,0.48)");
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const pulse = 12 + Math.sin(this.animTime * 7) * 3;
+          const g = ctx.createRadialGradient(24, -52, 2, 24, -52, pulse * 1.45);
+          g.addColorStop(0, "rgba(255,255,255,0.88)"); g.addColorStop(0.45, staffGlowCol); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(24, -52, pulse * 1.45, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        if (this.swingArcTimer > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = this.swingArcTimer / 0.18;
+          ctx.strokeStyle = this.swingColor; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(16, -34, 34, -1.15, 0.95); ctx.stroke();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(16, -34, 34, -0.95, 0.75); ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 7. 怪物、精英头目与三阶段 Boss
+    // =========================================================================
+    class Monster {
+      constructor(type, x, y, scale = 1.0, opts = {}) {
+        const cfg = MONSTER_CONFIG[type];
+        this.type = type;
+        this.isElite = !!opts.isElite;
+        this.isBoss = (type === "boss_golem");
+        this.name = opts.customName || (this.isElite ? `Elite · ${cfg.name}` : cfg.name);
+        this.spriteKey = cfg.sprite;
+        const eliteSize = this.isElite ? 1.42 : 1.0;
+        this.drawH = Math.round(cfg.drawH * eliteSize);
+        this.x = x; this.y = y;
+        this.w = Math.round(cfg.w * eliteSize);
+        this.h = Math.round(cfg.h * eliteSize);
+        this.vx = 0; this.vy = 0;
+        this.facing = -1;
+
+        const eliteHpMult = this.isElite ? 3.2 : 1.0;
+        const eliteDmgMult = this.isElite ? 1.35 : 1.0;
+        this.maxHp = Math.round(cfg.hp * scale * eliteHpMult);
+        this.hp = this.maxHp;
+        this.dmg = Math.round(cfg.dmg * (0.85 + scale * 0.15) * eliteDmgMult);
+        this.speed = cfg.speed * (this.isElite ? 1.15 : 1.0);
+        this.xp = Math.round(cfg.xp * scale * (this.isElite ? 2.6 : 1.0));
+        this.gold = Math.round(cfg.gold * scale * (this.isElite ? 3.0 : 1.0));
+        this.highlight = this.isElite ? "#fde047" : cfg.highlight;
+        this.eyeColor = cfg.eyeColor;
+
+        this.dead = false; this.grounded = false; this.hitFlash = 0;
+        this.animTime = Math.random() * 6;
+        this.patrolDir = Math.random() < 0.5 ? -1 : 1;
+        this.shootTimer = 1.2 + Math.random();
+        this.swoopTimer = 1.5 + Math.random();
+        this.swooping = false;
+
+        this.elements = {}; this.reactionCds = {};
+        this.paralyzeTimer = 0; this.freezeTimer = 0; this.corrodeTimer = 0;
+        this.phase = 1; this.bossState = "idle"; this.bossTimer = 1.4;
+        this.weakpointExposed = false;
+        this.bossActivated = !this.isBoss;
+      }
+
+      get centerX() { return this.x + this.w / 2; }
+      get centerY() { return this.y + this.h / 2; }
+      get bottom()  { return this.y + this.h; }
+
+      update(dt, game) {
+        if (this.dead) return;
+        this.animTime += dt;
+        if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+
+        for (const el of Object.keys(this.elements)) {
+          this.elements[el] -= dt;
+          if (this.elements[el] <= 0) delete this.elements[el];
+        }
+        for (const r of Object.keys(this.reactionCds)) {
+          this.reactionCds[r] -= dt;
+          if (this.reactionCds[r] <= 0) delete this.reactionCds[r];
+        }
+        if (this.corrodeTimer > 0) this.corrodeTimer = Math.max(0, this.corrodeTimer - dt);
+        if (this.freezeTimer > 0) {
+          this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+          this.vx *= Math.pow(0.05, dt);
+          if (this.type !== "flybug") this.applyGravityAndCollide(dt, game.map);
+          return;
+        }
+        if (this.paralyzeTimer > 0) {
+          this.paralyzeTimer = Math.max(0, this.paralyzeTimer - dt);
+          this.vx *= Math.pow(0.08, dt);
+          if (this.type !== "flybug") this.applyGravityAndCollide(dt, game.map);
+          return;
+        }
+
+        const speedMult = (game.activeAnomaly && game.activeAnomaly.id === "frenzy") ? 1.4 : 1.0;
+        const p = game.player;
+        const dx = p.centerX - this.centerX;
+        const dy = p.centerY - this.centerY;
+        const d = Math.hypot(dx, dy);
+
+        // 长 Boss 关：玩家跨过主殿大门后 Boss 才苏醒！
+        if (this.isBoss && !this.bossActivated) {
+          this.applyGravityAndCollide(dt, game.map);
+          if (p.x >= (game.map.bossArenaLeft || 0) + 60 || d < 620) {
+            this.bossActivated = true;
+            game.shake(0.32, 9);
+            game.sfx.reaction();
+            game.showBanner("👹 Ancient Stone Guardian Awakens! 3-Phase Showdown!", "#fbbf24", 3.2);
+          }
+          return;
+        }
+
+        if (this.type === "slime") {
+          this.vx = this.patrolDir * this.speed * speedMult;
+          this.facing = this.patrolDir;
+          // 精英史莱姆王会定期跳跃震地
+          if (this.isElite && this.grounded && d < 420 && Math.random() < 0.014) {
+            this.vy = -440;
+            this.patrolDir = dx >= 0 ? 1 : -1;
+          }
+          this.applyGravityAndCollide(dt, game.map, true);
+        } else if (this.type === "flybug") {
+          this.facing = dx >= 0 ? 1 : -1;
+          this.swoopTimer -= dt;
+          if (d < 500) {
+            if (this.swoopTimer <= 0 && !this.swooping) {
+              this.swooping = true; this.swoopTimer = 0.55;
+              const ang = Math.atan2(dy, dx);
+              this.vx = Math.cos(ang) * 330 * speedMult;
+              this.vy = Math.sin(ang) * 330 * speedMult;
+            } else if (this.swooping) {
+              if (this.swoopTimer <= 0) { this.swooping = false; this.swoopTimer = this.isElite ? 1.4 : 2.0; }
+            } else {
+              const targetY = p.centerY - 98 + Math.sin(this.animTime * 4) * 24;
+              const ax = Math.atan2(targetY - this.centerY, dx);
+              this.vx = lerp(this.vx, Math.cos(ax) * this.speed * speedMult, 3.5 * dt);
+              this.vy = lerp(this.vy, Math.sin(ax) * this.speed * speedMult, 3.5 * dt);
+            }
+          } else {
+            this.vx = Math.cos(this.animTime * 1.5) * 45;
+            this.vy = Math.sin(this.animTime * 2.5) * 25;
+          }
+          this.x = clamp(this.x + this.vx * dt, 10, game.map.width - this.w - 10);
+          this.y = clamp(this.y + this.vy * dt, 40, game.map.height - 140);
+        } else if (this.type === "mushroom") {
+          this.vx = 0;
+          this.facing = dx >= 0 ? 1 : -1;
+          this.applyGravityAndCollide(dt, game.map);
+          this.shootTimer -= dt * speedMult;
+          if (this.shootTimer <= 0 && d < 560) {
+            this.shootTimer = MONSTER_CONFIG.mushroom.shootCooldown * (this.isElite ? 0.85 : 1.0);
+            const ang = Math.atan2(dy - 8, dx);
+            const spreads = this.isElite ? [-0.22, 0, 0.22] : [0];
+            spreads.forEach((off) => {
+              game.spawnEnemyProjectile(this.centerX + this.facing * 18, this.centerY - 4, Math.cos(ang + off) * 295, Math.sin(ang + off) * 295, this.dmg, "poison");
+            });
+            game.vfx.emit(this.centerX + this.facing * 18, this.centerY - 4, 8, { color: "#4ade80", glow: true, speedMin: 30, speedMax: 95 });
+          }
+        } else if (this.type === "boss_golem") {
+          this.updateBoss(dt, game, speedMult);
+        }
+
+        if (rectsOverlap(this.x + 6, this.y + 6, this.w - 12, this.h - 6, p.x + 3, p.y + 4, p.w - 6, p.h - 4)) {
+          p.takeDamage(this.dmg, Math.sign(p.centerX - this.centerX) || 1, game);
+        }
+      }
+
+      updateBoss(dt, game, speedMult) {
+        const hpRatio = this.hp / this.maxHp;
+        const newPhase = hpRatio <= 0.34 ? 3 : (hpRatio <= 0.67 ? 2 : 1);
+        if (newPhase > this.phase) {
+          this.phase = newPhase;
+          game.shake(0.35, 11);
+          game.sfx.reaction();
+          if (this.phase === 2) {
+            game.showBanner("⚠️ Stone Guardian · Phase 2: Ancient Summons & Rune Barrage!", "#fbbf24", 2.8);
+            game.vfx.addRing(this.centerX, this.centerY, 195, "#fbbf24", 6, 0.5);
+          } else if (this.phase === 3) {
+            this.weakpointExposed = true;
+            game.showBanner("🔥 Stone Guardian · Berserk! Core Exposed (Reaction DMG x2)", "#fb7185", 3.6);
+            game.vfx.addRing(this.centerX, this.centerY, 235, "#fb7185", 7, 0.55);
+          }
+        }
+
+        const p = game.player;
+        const leftBound = (game.map.bossArenaLeft || 0) + 24;
+        this.bossTimer -= dt;
+
+        if (this.bossState === "idle") {
+          this.facing = p.centerX >= this.centerX ? 1 : -1;
+          this.vx = approach(this.vx, this.facing * this.speed * 0.72 * speedMult, 360 * dt);
+          if (this.bossTimer <= 0) {
+            const roll = Math.random();
+            if (this.phase >= 2 && roll < 0.42 && game.monsters.filter((m) => !m.dead && !m.isBoss && m.x >= leftBound).length < 4) {
+              this.bossState = "summon"; this.bossTimer = 1.1; this.vx = 0;
+              game.vfx.addRing(this.centerX, this.centerY, 140, "#c084fc", 5, 0.45);
+            } else {
+              this.bossState = "windup";
+              this.bossTimer = this.phase === 3 ? 0.52 : 0.76;
+              this.vx = 0;
+              this.facing = p.centerX >= this.centerX ? 1 : -1;
+              game.vfx.addText(this.centerX, this.y - 20, "⚡ Stone Charge!", "#fde047", 16);
+            }
+          }
+        } else if (this.bossState === "windup") {
+          this.vx = 0;
+          if (this.bossTimer <= 0) {
+            this.bossState = "charge"; this.bossTimer = 0.85;
+            this.vx = this.facing * (this.phase === 3 ? 490 : 395) * speedMult;
+            game.sfx.fire();
+          }
+        } else if (this.bossState === "charge") {
+          if (Math.random() < 0.5) {
+            game.vfx.emit(this.centerX - this.facing * 42, this.bottom - 8, 2, {
+              color: this.phase === 3 ? "#fb7185" : "#cbd5e1", glow: true, speedMin: 30, speedMax: 95, angleMin: -Math.PI, angleMax: 0,
+            });
+          }
+          if (this.bossTimer <= 0 || this.x <= leftBound || this.x + this.w >= game.map.width - 24) {
+            this.bossState = "idle"; this.bossTimer = this.phase === 3 ? 0.92 : 1.4; this.vx = 0;
+            game.shake(0.24, 9);
+            [-1, 1].forEach((dir) => {
+              game.spawnEnemyProjectile(this.centerX, this.bottom - 22, dir * 320, 0, this.dmg * 0.8, this.phase === 3 ? "fire" : null);
+            });
+          }
+        } else if (this.bossState === "summon") {
+          this.vx = 0;
+          if (this.bossTimer <= 0) {
+            ["slime", "flybug"].forEach((t, i) => {
+              const sx = clamp(this.centerX + (i === 0 ? -170 : 170), leftBound + 60, game.map.width - 130);
+              const sy = t === "flybug" ? 305 : 495;
+              game.monsters.push(new Monster(t, sx, sy, 0.95));
+              game.vfx.addRing(sx + 22, sy + 22, 56, "#c084fc", 4, 0.35);
+            });
+            this.bossState = "idle"; this.bossTimer = 1.55;
+          }
+        }
+
+        this.applyGravityAndCollide(dt, game.map, false, leftBound);
+      }
+
+      applyGravityAndCollide(dt, map, turnAtEdge = false, minBound = 8) {
+        this.vy = Math.min(GAME_CONFIG.maxFallSpeed, this.vy + GAME_CONFIG.gravity * dt);
+        this.x += this.vx * dt;
+        if (this.x < minBound) { this.x = minBound; this.patrolDir = 1; }
+        else if (this.x + this.w > map.width - 8) { this.x = map.width - this.w - 8; this.patrolDir = -1; }
+
+        for (const s of map.solids) {
+          if (rectsOverlap(this.x, this.y, this.w, this.h, s.x, s.y, s.w, s.h)) {
+            if (this.vx > 0) { this.x = s.x - this.w; this.patrolDir = -1; }
+            else if (this.vx < 0) { this.x = s.x + s.w; this.patrolDir = 1; }
+            this.vx = 0;
+          }
+        }
+        this.y += this.vy * dt;
+        this.grounded = false;
+        let standSolid = null;
+        for (const s of map.solids) {
+          if (rectsOverlap(this.x, this.y, this.w, this.h, s.x, s.y, s.w, s.h)) {
+            if (this.vy >= 0) { this.y = s.y - this.h; this.vy = 0; this.grounded = true; standSolid = s; }
+            else { this.y = s.y + s.h; this.vy = 0; }
+          }
+        }
+        if (turnAtEdge && this.grounded && standSolid) {
+          const probeX = this.patrolDir > 0 ? this.x + this.w + 4 : this.x - 4;
+          if (probeX < standSolid.x + 4 || probeX > standSolid.x + standSolid.w - 4) this.patrolDir *= -1;
+        }
+      }
+
+      render(ctx, assets) {
+        if (this.dead) return;
+        ctx.save();
+        const shakeX = this.paralyzeTimer > 0 ? (Math.random() * 6 - 3) : 0;
+        ctx.translate(Math.round(this.centerX + shakeX), Math.round(this.bottom));
+
+        if (this.grounded) {
+          ctx.fillStyle = "rgba(10, 18, 34, 0.36)";
+          ctx.beginPath(); ctx.ellipse(0, 1, this.w * 0.48, this.isBoss ? 11 : 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 精英怪金色霸主光环
+        if (this.isElite) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = "rgba(253, 224, 71, 0.78)";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(0, -2, this.w * 0.65, 9, 0, 0, Math.PI * 2); ctx.stroke();
+          const eg = ctx.createRadialGradient(0, -this.h * 0.5, 8, 0, -this.h * 0.5, this.w * 0.9);
+          eg.addColorStop(0, "rgba(251, 191, 36, 0.34)"); eg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(0, -this.h * 0.5, this.w * 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        if (this.isBoss && this.phase >= 2) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const auraCol = this.phase === 3 ? "rgba(251,113,133,0.48)" : "rgba(251,191,36,0.36)";
+          const ag = ctx.createRadialGradient(0, -86, 14, 0, -86, this.phase === 3 ? 120 : 95);
+          ag.addColorStop(0, auraCol); ag.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, -86, this.phase === 3 ? 120 : 95, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        let sx = 1, sy = 1, rot = 0, yOff = 0;
+        if (this.type === "slime") {
+          const sq = Math.sin(this.animTime * 6.5) * 0.09;
+          sx = 1 + sq; sy = 1 - sq; yOff = Math.min(0, -Math.sin(this.animTime * 6.5) * 6);
+        } else if (this.type === "flybug") {
+          yOff = Math.sin(this.animTime * 9) * 5;
+          rot = this.swooping ? 0.22 : Math.sin(this.animTime * 5) * 0.07;
+        } else if (this.type === "mushroom") {
+          const p = Math.sin(this.animTime * 4.5) * 0.04; sx = 1 + p; sy = 1 - p;
+        } else if (this.type === "boss_golem") {
+          yOff = Math.sin(this.animTime * 2.8) * 4;
+          if (this.bossState === "windup") { sx = 1.07; sy = 0.93; }
+          if (this.bossState === "charge") rot = 0.09;
+        }
+
+        ctx.translate(0, yOff);
+        ctx.rotate(rot * this.facing);
+        ctx.scale(this.facing * sx, sy);
+
+        const img = assets.get(this.spriteKey);
+        if (img) {
+          const drawH = this.drawH, drawW = drawH * (img.width / img.height);
+          ctx.drawImage(img, -drawW * 0.5, -drawH + 5, drawW, drawH);
+          if (this.hitFlash > 0) {
+            const white = assets.getWhite(this.spriteKey);
+            if (white) {
+              ctx.save(); ctx.globalAlpha = clamp(this.hitFlash / 0.12, 0, 1) * 0.82;
+              ctx.drawImage(white, -drawW * 0.5, -drawH + 5, drawW, drawH);
+              ctx.restore();
+            }
+          }
+          if (this.isBoss && this.weakpointExposed) {
+            ctx.save(); ctx.globalCompositeOperation = "lighter";
+            const pr = 22 + Math.sin(this.animTime * 14) * 7;
+            const cg = ctx.createRadialGradient(8, -96, 3, 8, -96, pr * 1.6);
+            cg.addColorStop(0, "#ffffff"); cg.addColorStop(0.4, "#fb7185"); cg.addColorStop(1, "rgba(251,113,133,0)");
+            ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(8, -96, pr * 1.6, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        if (this.freezeTimer > 0) {
+          ctx.fillStyle = "rgba(186,230,253,0.48)"; ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2.2;
+          roundRect(ctx, -this.w * 0.62, -this.h - 8, this.w * 1.24, this.h + 12, 10); ctx.fill(); ctx.stroke();
+        }
+        if (this.corrodeTimer > 0) {
+          ctx.strokeStyle = "rgba(192,132,252,0.9)"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.ellipse(0, -this.h * 0.52, this.w * 0.68, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+
+        // 头顶名牌与血条（精英怪常显名牌与金色血条）
+        const barY = this.y - 16;
+        if (!this.isBoss && (this.hp < this.maxHp || this.isElite)) {
+          const bw = this.isElite ? Math.max(82, this.w + 18) : Math.max(42, this.w);
+          ctx.fillStyle = "rgba(12, 18, 34, 0.84)";
+          roundRect(ctx, this.centerX - bw / 2, barY, bw, this.isElite ? 9 : 7, 4); ctx.fill();
+          ctx.fillStyle = this.isElite ? "#fbbf24" : "#fb7185";
+          roundRect(ctx, this.centerX - bw / 2 + 1, barY + 1, (bw - 2) * clamp(this.hp / this.maxHp, 0, 1), this.isElite ? 7 : 5, 3); ctx.fill();
+          if (this.isElite) {
+            ctx.save(); ctx.textAlign = "center"; ctx.font = "bold 11px system-ui, -apple-system, 'Segoe UI', sans-serif";
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(12,18,34,0.92)";
+            ctx.strokeText(`👑 ${this.name}`, this.centerX, barY - 5);
+            ctx.fillStyle = "#fde047"; ctx.fillText(`👑 ${this.name}`, this.centerX, barY - 5);
+            ctx.restore();
+          }
+        }
+
+        const activeEls = Object.keys(this.elements);
+        if (activeEls.length > 0) {
+          ctx.save(); ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+          const startX = this.centerX - (activeEls.length - 1) * 12;
+          activeEls.forEach((elId, idx) => {
+            const el = ELEMENTS[elId];
+            const ex = startX + idx * 24, ey = this.y - (this.isElite ? 44 : 30);
+            ctx.fillStyle = "rgba(12, 19, 36, 0.85)";
+            ctx.beginPath(); ctx.arc(ex, ey, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = el.color; ctx.lineWidth = 1.8; ctx.stroke();
+            ctx.fillText(el.icon, ex, ey + 5);
+          });
+          ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7.5 TapTap 广告变现管理器 & 本地自动存档（兼容 TapTap 小游戏与浏览器）
+    // =========================================================================
+    class TapAdManager {
+      constructor(game) {
+        this.game = game;
+        this.rewardedAd = null;
+        this.pendingRewardCb = null;
+        this.isShowing = false;
+        this.prevPaused = false;
+        this.initRewardedAd();
+      }
+
+      hasTapRuntime() {
+        return typeof window.tap !== "undefined"
+          && typeof window.tap.createRewardedVideoAd === "function";
+      }
+
+      initRewardedAd() {
+        if (this.rewardedAd || !this.hasTapRuntime()) return;
+        try {
+          // TapTap 官方 H5 规范：无需传 adUnitId，仅传屏幕方向 orientation
+          this.rewardedAd = window.tap.createRewardedVideoAd({
+            orientation: AD_CONFIG.orientation || "landscape",
+          });
+          this.rewardedAd.onLoad(() => {
+            console.log("[RewardAd] loaded");
+          });
+          this.rewardedAd.onError((err) => {
+            const code = err ? Number(err.errCode !== undefined ? err.errCode : err.errno) : -1;
+            console.warn("[RewardAd] error:", code, err && err.errMsg);
+            if (this.isShowing) {
+              this.isShowing = false;
+              this.pendingRewardCb = null;
+              this.game.paused = this.prevPaused;
+            }
+          });
+          this.rewardedAd.onClose((res) => {
+            this.isShowing = false;
+            this.game.paused = this.prevPaused;
+            const cb = this.pendingRewardCb;
+            this.pendingRewardCb = null;
+            if (res && res.isEnded) {
+              if (cb) cb();
+            } else {
+              this.game.showBanner("🎬 Watch the full video to claim your reward.", "#fbbf24", 2.6);
+            }
+          });
+        } catch (e) {
+          console.warn("[TapAd] init failed:", e);
+        }
+      }
+
+      showRewarded(sceneName, onGrant) {
+        if (this.isShowing) return;
+        if (!this.rewardedAd) this.initRewardedAd();
+        if (!this.rewardedAd) {
+          // Standalone web demo mode: grant bonus immediately so reviewers & players can test all systems
+          if (typeof onGrant === "function") onGrant();
+          return;
+        }
+        this.isShowing = true;
+        this.prevPaused = this.game.paused;
+        this.game.paused = true;
+        this.pendingRewardCb = onGrant;
+        this.rewardedAd.show().catch(() => {
+          return this.rewardedAd.load().then(() => this.rewardedAd.show());
+        }).catch((err) => {
+          const code = err ? Number(err.errCode !== undefined ? err.errCode : err.errno) : -1;
+          console.warn("[RewardAd] show failed:", code, err && err.errMsg);
+          this.isShowing = false;
+          this.pendingRewardCb = null;
+          this.game.paused = this.prevPaused;
+          this.game.showBanner("🎬 Reward unavailable right now, try again shortly.", "#fbbf24", 2.4);
+        });
+      }
+    }
+
+    class SaveManager {
+      static KEY = "cloud_adventurers_en_save_v1";
+      static save(player) {
+        try {
+          const payload = JSON.stringify({
+            level: player.level,
+            xp: player.xp,
+            xpToNext: player.xpToNext,
+            gold: player.gold,
+            totalGoldEarned: player.totalGoldEarned,
+            runeShards: player.runeShards,
+            equipment: player.equipment,
+            equipBag: player.equipBag.slice(0, 48),
+            skillRunes: player.skillRunes,
+            runeBag: player.runeBag.slice(0, 48),
+            relics: player.relics,
+          });
+          if (typeof window.tap !== "undefined" && typeof window.tap.setStorageSync === "function") {
+            window.tap.setStorageSync(this.KEY, payload);
+          }
+          if (window.localStorage) window.localStorage.setItem(this.KEY, payload);
+        } catch (_) {}
+      }
+
+      static load(player) {
+        try {
+          let raw = null;
+          if (typeof window.tap !== "undefined" && typeof window.tap.getStorageSync === "function") {
+            raw = window.tap.getStorageSync(this.KEY);
+          }
+          if (!raw && window.localStorage) raw = window.localStorage.getItem(this.KEY);
+          if (!raw) return false;
+          const d = JSON.parse(raw);
+          if (!d || typeof d.level !== "number") return false;
+          player.level = d.level;
+          player.xp = d.xp || 0;
+          player.xpToNext = d.xpToNext || 65;
+          player.gold = d.gold || 0;
+          player.totalGoldEarned = d.totalGoldEarned || 0;
+          player.runeShards = d.runeShards || 0;
+          if (d.equipment) player.equipment = d.equipment;
+          if (Array.isArray(d.equipBag)) player.equipBag = d.equipBag;
+          if (d.skillRunes) player.skillRunes = d.skillRunes;
+          if (Array.isArray(d.runeBag)) player.runeBag = d.runeBag;
+          if (Array.isArray(d.relics)) player.relics = d.relics;
+          player.syncMaxHp();
+          player.hp = player.maxHp;
+          return true;
+        } catch (_) { return false; }
+      }
+    }
+
+    // =========================================================================
+    // 8. 主游戏控制器
+    // =========================================================================
+    class Game {
+      constructor() {
+        this.canvas = document.getElementById("gameCanvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.fogCanvas = document.createElement("canvas");
+        this.fogCanvas.width = GAME_CONFIG.width; this.fogCanvas.height = GAME_CONFIG.height;
+        this.fogCtx = this.fogCanvas.getContext("2d");
+
+        this.assets = new AssetManager(ASSET_MANIFEST);
+        this.patterns = {
+          dirt: createPainterlyPattern(this.ctx, "dirt"),
+          stone: createPainterlyPattern(this.ctx, "stone"),
+          temple: createPainterlyPattern(this.ctx, "temple"),
+        };
+
+        this.sfx = new SoundEngine();
+        this.input = new InputManager();
+        this.vfx = new VFXSystem();
+        this.player = new Player();
+        this.adManager = new TapAdManager(this);
+        this.adSupplyCd = 0;
+        this.doubleGoldTimer = 0;
+        this.autoSaveTimer = 10;
+        SaveManager.load(this.player);
+
+        this.camera = { x: 0, y: 0, lookAhead: 0, shakeTimer: 0, shakeMag: 0 };
+        this.time = 0; this.hitstopTimer = 0; this.paused = false;
+        this.firstReactionDone = false;
+        this.selectedSkillForUI = "K";
+        this.activeInvTab = "equip";
+
+        this.map = null;
+        this.checkpoint = { x: 110, y: 480 };
+        this.checkpoints = [];
+        this.arenaState = null;
+        this.arenaActive = false;
+        this.arenaBounds = { left: 0, right: 9999 };
+
+        this.monsters = []; this.projectiles = []; this.enemyProjectiles = [];
+        this.drops = []; this.chests = []; this.portals = []; this.delayedTasks = [];
+        this.ghost = null;
+
+        this.activeAnomaly = null; this.anomalyTimer = 0;
+        this.chestRainTick = 0; this.tideTick = 0;
+        this.towerFloor = 1; this.towerNextWaveTimer = 0;
+        this.banner = { text: "", color: "#fde047", timer: 0, maxTimer: 2.5 };
+
+        this.bindUI();
+        this.loadMap("tutorial");
+      }
+
+      bindUI() {
+        document.querySelectorAll("#mapPills .pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => { this.sfx.ensure(); this.loadMap(btn.dataset.map); btn.blur(); });
+        });
+        document.getElementById("btnEquip").addEventListener("click", () => { this.sfx.ensure(); this.toggleInventory(); });
+        document.getElementById("closeInvBtn").addEventListener("click", () => this.toggleInventory(false));
+        document.getElementById("tabBtnEquip").addEventListener("click", () => this.switchInvTab("equip"));
+        document.getElementById("tabBtnRunes").addEventListener("click", () => this.switchInvTab("runes"));
+        document.getElementById("btnQuickSell").addEventListener("click", () => {
+          let earned = 0, sold = 0;
+          this.player.equipBag = this.player.equipBag.filter((eq) => {
+            if (eq.rarity === "common") { earned += RARITY_META.common.sellGold; sold++; return false; }
+            return true;
+          });
+          if (sold > 0) {
+            this.player.gold += earned; this.player.totalGoldEarned += earned;
+            this.sfx.coin();
+            this.showBanner(`💰 Sold ${sold} Common items for ${earned} Gold!`, "#fde047", 2.4);
+            this.renderInventoryUI();
+          }
+        });
+        const audioBtn = document.getElementById("btnAudio");
+        audioBtn.addEventListener("click", () => {
+          this.sfx.enabled = !this.sfx.enabled;
+          audioBtn.textContent = this.sfx.enabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+          audioBtn.blur();
+        });
+
+        // 激励视频按钮 1：背包免费史诗装备补给箱
+        document.getElementById("btnAdSupply").addEventListener("click", () => {
+          if (this.adSupplyCd > 0) {
+            this.showBanner(`⏳ Epic Supply Box on cooldown (${Math.ceil(this.adSupplyCd)}s left)`, "#fbbf24", 2.2);
+            return;
+          }
+          this.adManager.showRewarded("supply_box", () => {
+            this.adSupplyCd = AD_CONFIG.supplyCooldownSec;
+            const eq = this.player.createEquipInstance(this.rollEquipmentTemplate("epic"));
+            this.player.equipBag.push(eq);
+            const runeTypes = Object.keys(RUNE_CONFIG);
+            const rType = runeTypes[Math.floor(Math.random() * runeTypes.length)];
+            this.player.runeBag.push(this.player.makeRune(rType, "rare"));
+            SaveManager.save(this.player);
+            this.sfx.levelUp();
+            this.showBanner(`🎁 Supply Box Claimed: ${eq.icon} ${eq.name} + Rare ${RUNE_CONFIG[rType].name} Rune!`, "#fde047", 3.4);
+            this.renderInventoryUI();
+          });
+        });
+
+        // 激励视频按钮 2：5 分钟双倍金币祝福
+        document.getElementById("btnAdDoubleGold").addEventListener("click", () => {
+          this.adManager.showRewarded("double_gold", () => {
+            this.doubleGoldTimer = AD_CONFIG.doubleGoldDurationSec;
+            this.sfx.levelUp();
+            this.showBanner("🪙 Activated 2x Gold Blessing for 5 minutes!", "#fde047", 3.0);
+            this.renderInventoryUI();
+          });
+        });
+
+        // 激励视频按钮 3：无尽云塔遗物重抽
+        document.getElementById("btnAdRerollRelic").addEventListener("click", () => {
+          this.adManager.showRewarded("reroll_relic", () => {
+            this.sfx.chest();
+            this.openRelicPicker();
+          });
+        });
+
+        // 激励视频按钮 4：阵亡原地满血复活 + 3秒无敌
+        document.getElementById("btnAdRevive").addEventListener("click", () => {
+          this.adManager.showRewarded("revive_in_place", () => {
+            const p = this.player;
+            p.hp = p.maxHp;
+            p.invulnTimer = 3.0;
+            p.vy = -220;
+            document.getElementById("reviveModal").classList.remove("open");
+            this.paused = false;
+            this.sfx.levelUp();
+            this.vfx.addRing(p.centerX, p.centerY, 150, "#fde047", 6, 0.45);
+            this.showBanner("✨ Full Revive! +3s Invulnerable Shield!", "#fde047", 2.8);
+          });
+        });
+
+        document.getElementById("btnCheckpointRevive").addEventListener("click", () => {
+          const p = this.player;
+          p.hp = p.maxHp;
+          p.resetPos(this.checkpoint.x, this.checkpoint.y);
+          document.getElementById("reviveModal").classList.remove("open");
+          this.paused = false;
+          this.vfx.addRing(p.centerX, p.centerY, 80, "#9bf6ff", 4, 0.42);
+          this.vfx.addText(p.centerX, p.y - 24, "☁️ Checkpoint Respawn!", "#9bf6ff", 17, true);
+        });
+      }
+
+      openRevivePrompt() {
+        this.paused = true;
+        document.getElementById("reviveModal").classList.add("open");
+      }
+
+      switchInvTab(tab) {
+        this.activeInvTab = tab;
+        document.getElementById("tabBtnEquip").classList.toggle("active", tab === "equip");
+        document.getElementById("tabBtnRunes").classList.toggle("active", tab === "runes");
+        document.getElementById("tabPaneEquip").style.display = tab === "equip" ? "block" : "none";
+        document.getElementById("tabPaneRunes").style.display = tab === "runes" ? "block" : "none";
+        this.renderInventoryUI();
+      }
+
+      showBanner(text, color = "#fde047", duration = 2.8) {
+        this.banner = { text, color, timer: duration, maxTimer: duration };
+      }
+      shake(duration, magnitude) {
+        this.camera.shakeTimer = Math.max(this.camera.shakeTimer, duration);
+        this.camera.shakeMag = Math.max(this.camera.shakeMag, magnitude);
+      }
+      hitstop(duration) { this.hitstopTimer = Math.max(this.hitstopTimer, duration); }
+
+      rollEquipmentTemplate(minRarity = null, guaranteedRarity = null) {
+        let rarity = guaranteedRarity;
+        if (!rarity) {
+          const r = Math.random();
+          if (minRarity === "epic") rarity = r < 0.36 ? "legendary" : "epic";
+          else if (minRarity === "rare") rarity = r < 0.14 ? "legendary" : (r < 0.45 ? "epic" : "rare");
+          else rarity = r < 0.08 ? "legendary" : (r < 0.28 ? "epic" : (r < 0.65 ? "rare" : "common"));
+        }
+        const candidates = EQUIPMENT_POOL.filter((e) => e.rarity === rarity);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)] || EQUIPMENT_POOL[0];
+        return pick.id;
+      }
+
+      dropEquipmentAt(x, y, minRarity = null, guaranteedRarity = null) {
+        const id = this.rollEquipmentTemplate(minRarity, guaranteedRarity);
+        const eq = this.player.createEquipInstance(id);
+        this.drops.push({
+          kind: "equip", item: eq, x, y: y - 10,
+          vx: (Math.random() * 2 - 1) * 110, vy: -270, life: 90,
+        });
+        this.sfx.equipDrop();
+      }
+
+      loadMap(mapId) {
+        const cfg = MAPS[mapId];
+        this.map = cfg;
+        this.vfx.clearWorld();
+        this.monsters = []; this.projectiles = []; this.enemyProjectiles = [];
+        this.drops = []; this.delayedTasks = [];
+        this.player.phoenixUsedInMap = false;
+
+        this.checkpoint = { x: cfg.spawn.x, y: cfg.spawn.y };
+        this.checkpoints = (cfg.checkpoints || []).map((cp) => ({ ...cp, activated: false }));
+        this.arenaActive = false;
+        this.arenaState = cfg.arena ? { ...cfg.arena, triggered: false, cleared: false, waveIdx: 0 } : null;
+
+        this.player.resetPos(cfg.spawn.x, cfg.spawn.y);
+        this.camera.x = clamp(this.player.centerX - GAME_CONFIG.width / 2, 0, Math.max(0, cfg.width - GAME_CONFIG.width));
+        this.camera.y = clamp(this.player.centerY - GAME_CONFIG.height / 2, 0, Math.max(0, cfg.height - GAME_CONFIG.height));
+
+        for (const m of cfg.monsters) {
+          this.monsters.push(new Monster(m.type, m.x, m.y, 1.0, { isElite: m.isElite, customName: m.customName }));
+        }
+        this.chests = cfg.chests.map((c) => ({
+          x: c.x, y: c.y, opened: false, lootType: c.lootType || "both",
+          guaranteedRarity: c.guaranteedRarity || null, vy: 0, falling: false, life: 9999,
+        }));
+        this.portals = cfg.portals.map((p) => ({ ...p }));
+        this.ghost = cfg.ghost
+          ? { ...cfg.ghost, x: cfg.ghost.waypoints[0].x, y: cfg.ghost.waypoints[0].y, wpIndex: 0, pauseTimer: 0 }
+          : null;
+
+        this.activeAnomaly = null; this.anomalyTimer = 0;
+        this.chestRainTick = 1.5; this.tideTick = 4.0;
+        if (cfg.allowAnomaly && Math.random() < 0.65) {
+          const keys = Object.keys(ANOMALY_CONFIG);
+          const pick = ANOMALY_CONFIG[keys[Math.floor(Math.random() * keys.length)]];
+          this.activeAnomaly = pick; this.anomalyTimer = pick.duration || 0;
+          this.showBanner(`✨ Map Anomaly: ${pick.icon} ${pick.name} — ${pick.desc}`, "#72efdd", 3.6);
+        } else {
+          this.showBanner(`🗺️ ${cfg.name} · ${cfg.subtitle}`, "#ffe8a3", 2.8);
+        }
+
+        if (cfg.isTower) { this.towerFloor = 1; this.spawnTowerWave(); }
+        document.querySelectorAll("#mapPills .pill-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.map === mapId);
+        });
+      }
+
+      spawnTowerWave() {
+        const floor = this.towerFloor;
+        const scale = 1 + (floor - 1) * 0.16;
+        const count = Math.min(11, 3 + floor);
+        const types = ["slime", "flybug", "mushroom"];
+        for (let i = 0; i < count; i++) {
+          const t = types[Math.floor(Math.random() * types.length)];
+          const x = 140 + Math.random() * (this.map.width - 280);
+          const y = t === "flybug" ? 195 + Math.random() * 140 : 480;
+          const isElite = (floor % 5 === 0 && i === 0);
+          this.monsters.push(new Monster(t, x, y, scale, { isElite }));
+          this.vfx.addRing(x + 22, y + 22, 52, isElite ? "#fde047" : "#72efdd", 3.5, 0.34);
+        }
+        this.showBanner(`🏛️ Cloud Tower · Floor ${floor}${floor % 5 === 0 ? " (BOSS — Guaranteed Legendary!)" : ""}`, "#d8b4fe", 2.5);
+      }
+
+      openRelicPicker() {
+        this.paused = true;
+        const modal = document.getElementById("relicModal");
+        const container = document.getElementById("relicChoices");
+        const available = RELIC_CONFIG.filter((r) => !this.player.hasRelic(r.id));
+        const picks = [...(available.length >= 3 ? available : RELIC_CONFIG)].sort(() => Math.random() - 0.5).slice(0, 3);
+        container.innerHTML = "";
+        picks.forEach((rel) => {
+          const card = document.createElement("div");
+          card.className = "relic-card";
+          card.innerHTML = `<div class="relic-icon">${rel.icon}</div><div class="relic-name">${rel.name}</div><div class="relic-desc">${rel.desc}</div>`;
+          card.onclick = () => {
+            if (!this.player.hasRelic(rel.id)) {
+              this.player.relics.push(rel.id);
+              this.player.syncMaxHp();
+              this.player.hp = Math.min(this.player.hp + 25, this.player.maxHp);
+            }
+            this.sfx.levelUp(); modal.classList.remove("open"); this.paused = false;
+            this.showBanner(`👑 Ancient Relic Acquired: ${rel.icon} ${rel.name}!`, "#fde047", 2.6);
+          };
+          container.appendChild(card);
+        });
+        modal.classList.add("open");
+      }
+
+      castSkill(skillKey, isEcho = false) {
+        const cfg = SKILL_CONFIG[skillKey];
+        const p = this.player;
+        const mod = p.getSkillModifiers(skillKey);
+        const dmg = p.getStats().atk * cfg.dmgMult * mod.dmgMult * (isEcho ? 0.5 : 1.0);
+
+        if (!isEcho) {
+          p.cooldowns[skillKey] = Math.max(0.25, cfg.cooldown * mod.cdMult);
+          p.swingArcTimer = 0.18; p.swingColor = cfg.color;
+          if (mod.flags.echo > 0) {
+            this.delayedTasks.push({ timer: 1.0, fn: () => this.castSkill(skillKey, true) });
+          }
+        }
+
+        if (skillKey === "K") {
+          this.sfx.water();
+          const hasTide = p.hasEquipEffect("tidal_splash");
+          this.spawnProjectile({
+            x: p.centerX + p.facing * 24, y: p.centerY - 4,
+            vx: p.facing * cfg.speed, vy: 0,
+            radius: isEcho ? 10 : (hasTide ? 15 : 13), dmg, element: "wet", color: "#38bdf8",
+            aoeRadius: hasTide ? 95 : 0, life: hasTide ? 1.55 : 1.1, flags: mod.flags, isSkill: true,
+          });
+        } else if (skillKey === "U") {
+          this.sfx.fire();
+          this.spawnProjectile({
+            x: p.centerX + p.facing * 24, y: p.centerY - 4,
+            vx: p.facing * cfg.speed, vy: -18,
+            radius: isEcho ? 11 : 14, dmg, element: "fire", color: "#fb7185",
+            aoeRadius: cfg.aoeRadius, life: 1.15, flags: mod.flags, isSkill: true,
+          });
+        } else if (skillKey === "L") {
+          this.sfx.lightning();
+          const searchRange = mod.flags.homing > 0 ? 420 : cfg.range;
+          let target = null, bestDist = Infinity;
+          for (const m of this.monsters) {
+            if (m.dead) continue;
+            const dx = m.centerX - p.centerX, d = dist(p.centerX, p.centerY, m.centerX, m.centerY);
+            if (d <= searchRange && (Math.sign(dx) === p.facing || mod.flags.homing > 0 || d < 90)) {
+              if (d < bestDist) { bestDist = d; target = m; }
+            }
+          }
+          const sx = target ? target.centerX : clamp(p.centerX + p.facing * 185, 40, this.map.width - 40);
+          const sy = target ? target.bottom : p.bottom;
+          this.executeLightningStrike(sx, sy, dmg, mod.flags, true);
+          if (mod.flags.split > 0) {
+            this.executeLightningStrike(sx - 80, sy, dmg * 0.55, { ...mod.flags, split: 0 }, false);
+            this.executeLightningStrike(sx + 80, sy, dmg * 0.55, { ...mod.flags, split: 0 }, false);
+          }
+        }
+      }
+
+      executeLightningStrike(x, y, dmg, flags, mainStrike) {
+        this.vfx.addLightning(x + (Math.random() * 26 - 13), y - 360, x, y, "#60a5fa", "#ffffff", 0.28);
+        this.vfx.addRing(x, y - 10, mainStrike ? 68 : 44, "#fde047", 4.5, 0.28);
+        this.vfx.emit(x, y - 10, 15, { color: "#fef08a", glow: true, speedMin: 70, speedMax: 230 });
+        if (mainStrike) this.shake(0.14, 5.5);
+
+        const hitList = [];
+        for (const m of this.monsters) {
+          if (!m.dead && Math.abs(m.centerX - x) <= 74 && Math.abs(m.bottom - y) <= 145) {
+            this.damageMonster(m, dmg, "electric", { knockX: Math.sign(m.centerX - x) * 145, isSkill: mainStrike });
+            hitList.push(m);
+          }
+        }
+
+        if (flags.pierce > 0 && hitList.length > 0) {
+          const origin = hitList[0]; let chained = 0;
+          for (const m of this.monsters) {
+            if (!m.dead && !hitList.includes(m) && dist(origin.centerX, origin.centerY, m.centerX, m.centerY) <= 210) {
+              this.vfx.addLightning(origin.centerX, origin.centerY, m.centerX, m.centerY, "#38bdf8", "#fef08a", 0.24);
+              this.damageMonster(m, dmg * 0.75, "electric", {});
+              if (++chained >= 2) break;
+            }
+          }
+        }
+        if (flags.ember > 0) {
+          this.vfx.addZone(x, y, 62, 3.0, this.player.getStats().atk * 0.65, "#fb923c", "#facc15", "fire");
+        }
+      }
+
+      spawnProjectile(opts) {
+        this.projectiles.push({
+          x: opts.x, y: opts.y, vx: opts.vx, vy: opts.vy, radius: opts.radius || 10, dmg: opts.dmg,
+          element: opts.element || null, color: opts.color || "#38bdf8", aoeRadius: opts.aoeRadius || 0,
+          life: opts.life || 1.0, flags: opts.flags || {}, isSplitChild: !!opts.isSplitChild,
+          isSkill: !!opts.isSkill, hitSet: new Set(),
+        });
+      }
+
+      spawnEnemyProjectile(x, y, vx, vy, dmg, element) {
+        this.enemyProjectiles.push({ x, y, vx, vy, dmg, element, radius: 8, life: 2.9 });
+      }
+
+      damageMonster(m, rawDamage, element, opts = {}) {
+        if (m.dead) return;
+        const stats = this.player.getStats();
+        let mult = 1.0;
+        if (m.freezeTimer > 0) mult += 0.50;
+        if (m.corrodeTimer > 0) mult += 0.30;
+        if (opts.isReaction) {
+          mult *= stats.reactionMult;
+          if (m.weakpointExposed) mult *= 2.0;
+        }
+
+        const finalDmg = Math.max(1, Math.round(rawDamage * mult));
+        m.hp -= finalDmg; m.hitFlash = 0.12;
+        if (opts.knockX && !m.isBoss) { m.vx = opts.knockX; if (m.grounded) m.vy = -125; }
+
+        const textColor = opts.isReaction ? "#fde047" : (element ? ELEMENTS[element].color : "#ffffff");
+        this.vfx.addText(m.centerX, m.y - 8, `${finalDmg}`, textColor, opts.isReaction ? 22 : 16, !!opts.isReaction);
+
+        if (!opts.isDot) {
+          this.sfx.hit();
+          this.vfx.emit(m.centerX, m.centerY, 7, { color: textColor, glow: true, speedMin: 55, speedMax: 165 });
+          if (!opts.isReaction) this.hitstop(0.03);
+        }
+
+        // 装备特效：烈阳炽焰魔杖（技能命中 38% 额外触发烈焰爆破）
+        if (opts.isSkill && !opts.isSolarProc && this.player.hasEquipEffect("solar_burst") && Math.random() < 0.38) {
+          this.vfx.addRing(m.centerX, m.centerY, 80, "#fb923c", 4.5, 0.28);
+          for (const other of this.monsters) {
+            if (!other.dead && dist(m.centerX, m.centerY, other.centerX, other.centerY) <= 85) {
+              this.damageMonster(other, stats.atk * 0.72, "fire", { isSolarProc: true, isDot: true });
+            }
+          }
+        }
+
+        if (element && !opts.isReaction) this.applyElement(m, element, rawDamage);
+        if (m.hp <= 0 && !m.dead) this.killMonster(m);
+      }
+
+      applyElement(m, newEl, sourceDmg) {
+        if (m.dead) return;
+        const stats = this.player.getStats();
+        for (const r of ELEMENT_REACTIONS) {
+          const [a, b] = r.pair;
+          let other = null;
+          if (newEl === a && m.elements[b] > 0) other = b;
+          else if (newEl === b && m.elements[a] > 0) other = a;
+          if (other && !(m.reactionCds[r.id] > 0)) {
+            delete m.elements[other];
+            m.reactionCds[r.id] = GAME_CONFIG.reactionCooldown;
+            this.triggerReaction(m, r, sourceDmg);
+            return;
+          }
+        }
+        m.elements[newEl] = stats.elementDuration;
+      }
+
+      triggerReaction(target, reaction, sourceDmg) {
+        const stats = this.player.getStats();
+        const base = Math.max(sourceDmg, stats.atk * 1.2);
+        const radMult = stats.reactionRadiusMult;
+
+        this.sfx.reaction();
+        this.hitstop(0.052);
+        this.shake(0.24, 9);
+        this.vfx.addText(target.centerX, target.y - 36, reaction.banner, reaction.color, 24, true);
+        this.vfx.emit(target.centerX, target.centerY, 24, { color: reaction.color, glow: true, speedMin: 80, speedMax: 290, sizeMin: 4, sizeMax: 8.5 });
+        this.vfx.emit(target.centerX, target.centerY, 12, { color: reaction.secondaryColor, glow: true, speedMin: 60, speedMax: 215, sizeMin: 3, sizeMax: 6.5 });
+
+        if (!this.firstReactionDone) {
+          this.firstReactionDone = true;
+          this.showBanner(`🌟 First Elemental Combo [${reaction.name}]! Press Tab to equip gear & runes!`, "#72efdd", 3.6);
+        }
+
+        // 装备特效：星辰奥术冠（反应减冷却 0.45s）
+        if (this.player.hasEquipEffect("reaction_cdr")) {
+          for (const k of ["K", "L", "U"]) this.player.cooldowns[k] = Math.max(0, this.player.cooldowns[k] - 0.45);
+        }
+        // 回血特效（遗物 + 元素共鸣吊坠可叠加！）
+        const healAmt = (this.player.hasRelic("react_heal") ? 4 : 0) + (this.player.hasEquipEffect("reaction_heal_eq") ? 5 : 0);
+        if (healAmt > 0) {
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
+          this.vfx.addText(this.player.centerX, this.player.y - 16, `+${healAmt} HP`, "#4ade80", 14);
+        }
+
+        if (reaction.id === "electro_charged") {
+          const rad = reaction.radius * radMult;
+          this.vfx.addRing(target.centerX, target.centerY, rad, reaction.color, 5.5, 0.36);
+          for (const m of this.monsters) {
+            if (!m.dead && dist(target.centerX, target.centerY, m.centerX, m.centerY) <= rad) {
+              m.paralyzeTimer = Math.max(m.paralyzeTimer, reaction.paralyzeDuration);
+              if (m !== target) this.vfx.addLightning(target.centerX, target.centerY, m.centerX, m.centerY, "#38bdf8", "#fef08a", 0.32);
+              this.damageMonster(m, base * reaction.dmgScale, null, { isReaction: true });
+            }
+          }
+        } else if (reaction.id === "melt_blast") {
+          const rad = reaction.radius * radMult;
+          this.vfx.addRing(target.centerX, target.centerY, rad, "#fb923c", 7, 0.34);
+          this.vfx.addRing(target.centerX, target.centerY, rad * 0.72, "#7dd3fc", 4.5, 0.28);
+          for (const m of this.monsters) {
+            if (!m.dead && dist(target.centerX, target.centerY, m.centerX, m.centerY) <= rad) {
+              const dir = Math.sign(m.centerX - target.centerX) || this.player.facing;
+              this.damageMonster(m, base * reaction.dmgScale, null, { isReaction: true, knockX: dir * reaction.knockback });
+            }
+          }
+        } else if (reaction.id === "toxic_blaze") {
+          const rad = reaction.zoneRadius * radMult;
+          this.vfx.addRing(target.centerX, target.bottom, rad, "#a3e635", 5, 0.35);
+          this.vfx.addZone(target.centerX, target.bottom, rad, reaction.zoneDuration, base * reaction.dpsScale, "#a3e635", "#f97316", null);
+        } else if (reaction.id === "freeze") {
+          target.freezeTimer = reaction.freezeDuration;
+          this.vfx.addRing(target.centerX, target.centerY, 68 * radMult, "#bae6fd", 5, 0.32);
+        } else if (reaction.id === "corrode") {
+          target.corrodeTimer = reaction.corrodeDuration;
+          this.vfx.addRing(target.centerX, target.centerY, 76 * radMult, "#c084fc", 5, 0.32);
+          this.damageMonster(target, base * 0.65, null, { isReaction: true });
+        }
+      }
+
+      killMonster(m) {
+        m.dead = true;
+        this.player.gainXp(m.xp, this);
+        this.vfx.emit(m.centerX, m.centerY, m.isBoss ? 56 : (m.isElite ? 32 : 18), {
+          color: m.highlight, glow: true, speedMin: 60, speedMax: m.isBoss ? 350 : 220,
+          sizeMin: 4, sizeMax: 9.5, lifeMin: 0.3, lifeMax: 0.72,
+        });
+
+        if (m.type === "mushroom") {
+          this.vfx.addRing(m.centerX, m.centerY, 130, "#4ade80", 4.5, 0.36);
+          for (const other of this.monsters) {
+            if (!other.dead && dist(m.centerX, m.centerY, other.centerX, other.centerY) <= 135) {
+              this.applyElement(other, "poison", this.player.getStats().atk);
+            }
+          }
+        }
+
+        const dropMult = (this.activeAnomaly && this.activeAnomaly.id === "frenzy") ? 2 : 1;
+        const coinCount = (m.isBoss ? 16 : (m.isElite ? 8 : 3)) * dropMult;
+        for (let i = 0; i < coinCount; i++) {
+          this.drops.push({
+            kind: "gold", value: Math.ceil(m.gold / 3), x: m.centerX, y: m.centerY,
+            vx: (Math.random() * 2 - 1) * 190, vy: -190 - Math.random() * 140, life: 26,
+          });
+        }
+        if (Math.random() < 0.35 * dropMult || m.isElite || m.isBoss) {
+          this.drops.push({ kind: "heal", value: 24, x: m.centerX, y: m.centerY, vx: (Math.random() * 2 - 1) * 120, vy: -225, life: 26 });
+        }
+        if (Math.random() < 0.4 * dropMult) {
+          this.drops.push({ kind: "shard", value: 1, x: m.centerX, y: m.centerY, vx: (Math.random() * 2 - 1) * 140, vy: -205, life: 26 });
+        }
+
+        // 装备掉落（带冲天光柱！）
+        if (m.isBoss) {
+          this.dropEquipmentAt(m.centerX - 30, m.bottom, "legendary", "legendary");
+          this.dropEquipmentAt(m.centerX + 35, m.bottom, "epic");
+        } else if (m.isElite) {
+          this.dropEquipmentAt(m.centerX, m.bottom, "epic");
+          this.showBanner(`👑 Defeated ${m.name}! Epic gear dropped!`, "#fde047", 3.2);
+        } else if (Math.random() < 0.22 * dropMult) {
+          this.dropEquipmentAt(m.centerX, m.bottom);
+        }
+
+        if (this.player.hasRelic("lucky_chest") && Math.random() < 0.14) {
+          this.chests.push({ x: m.centerX, y: m.bottom, opened: false, lootType: "both", vy: 0, falling: false, life: 60 });
+        }
+
+        if (m.isBoss) {
+          this.sfx.levelUp(); this.shake(0.45, 14);
+          this.showBanner("🏆 Ancient Stone Guardian Defeated! Legendary loot & Endless Tower unlocked!", "#fde047", 4.5);
+          this.chests.push({ x: m.centerX, y: m.bottom, opened: false, lootType: "rune", guaranteedRarity: "legendary", vy: 0, falling: false, life: 9999 });
+        }
+      }
+
+      openChest(chest) {
+        chest.opened = true;
+        this.sfx.chest();
+
+        const grantRune = (chest.lootType === "rune" || chest.lootType === "both");
+        const grantEquip = (chest.lootType === "equip" || chest.lootType === "both");
+        const messages = [];
+
+        if (grantEquip) {
+          const eqId = this.rollEquipmentTemplate(null, chest.guaranteedRarity);
+          const eq = this.player.createEquipInstance(eqId);
+          this.player.equipBag.push(eq);
+          const rm = RARITY_META[eq.rarity];
+          this.vfx.addRing(chest.x, chest.y - 22, 86, rm.color, 5.5, 0.45);
+          this.vfx.emit(chest.x, chest.y - 22, 24, { color: rm.color, glow: true, speedMin: 75, speedMax: 235 });
+          this.vfx.addText(chest.x, chest.y - 56, `Gear: ${rm.name} ${eq.name}`, rm.color, 18, true);
+          messages.push(`${eq.icon}${rm.name}·${eq.name}`);
+        }
+
+        if (grantRune) {
+          const types = Object.keys(RUNE_CONFIG);
+          const typeId = types[Math.floor(Math.random() * types.length)];
+          let rarity = chest.guaranteedRarity === "epic" ? "rare" : chest.guaranteedRarity;
+          if (!rarity) { const r = Math.random(); rarity = r < 0.2 ? "legendary" : (r < 0.6 ? "rare" : "common"); }
+          this.player.runeBag.push(this.player.makeRune(typeId, rarity));
+          const rc = RUNE_CONFIG[typeId], rm = RARITY_META[rarity];
+          if (!grantEquip) {
+            this.vfx.addRing(chest.x, chest.y - 22, 82, rm.color, 5.5, 0.44);
+            this.vfx.emit(chest.x, chest.y - 22, 22, { color: rm.color, glow: true, speedMin: 75, speedMax: 220 });
+          }
+          this.vfx.addText(chest.x, chest.y - (grantEquip ? 84 : 54), `Rune: ${rm.name} ${rc.name}`, rm.color, 17, true);
+          messages.push(`${rc.icon} ${rm.name} ${rc.name} Rune`);
+        }
+
+        this.showBanner(`🎁 Chest Loot: ${messages.join(" + ")}! Press Tab to equip`, "#fde047", 3.4);
+      }
+
+      update(dt) {
+        if (this.input.justPressed("Tab")) { this.sfx.ensure(); this.toggleInventory(); }
+        if (this.input.justPressed("KeyM")) {
+          this.sfx.enabled = !this.sfx.enabled;
+          document.getElementById("btnAudio").textContent = this.sfx.enabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+        }
+        if (this.paused) return;
+        if (this.hitstopTimer > 0) { this.hitstopTimer = Math.max(0, this.hitstopTimer - dt); return; }
+
+        this.time += dt;
+        if (this.banner.timer > 0) this.banner.timer = Math.max(0, this.banner.timer - dt);
+        if (this.adSupplyCd > 0) this.adSupplyCd = Math.max(0, this.adSupplyCd - dt);
+        if (this.doubleGoldTimer > 0) this.doubleGoldTimer = Math.max(0, this.doubleGoldTimer - dt);
+        this.autoSaveTimer -= dt;
+        if (this.autoSaveTimer <= 0) { this.autoSaveTimer = 10; SaveManager.save(this.player); }
+
+        for (let i = this.delayedTasks.length - 1; i >= 0; i--) {
+          this.delayedTasks[i].timer -= dt;
+          if (this.delayedTasks[i].timer <= 0) this.delayedTasks.splice(i, 1)[0].fn();
+        }
+
+        this.updateAnomaly(dt);
+        this.updateCheckpointsAndArena();
+        this.player.update(dt, this.input, this);
+        for (const m of this.monsters) m.update(dt, this);
+        this.updateProjectiles(dt);
+        this.updateEnemyProjectiles(dt);
+        this.updateDrops(dt);
+        this.updateChestsAndPortals(dt);
+        this.updateGhost(dt);
+
+        if (this.map.isTower && !this.monsters.some((m) => !m.dead)) {
+          this.towerNextWaveTimer += dt;
+          if (this.towerNextWaveTimer >= 1.6) {
+            this.towerNextWaveTimer = 0;
+            if (this.towerFloor % 3 === 0) this.openRelicPicker();
+            this.towerFloor += 1;
+            this.spawnTowerWave();
+          }
+        }
+
+        this.vfx.update(dt, this);
+        this.updateCamera(dt);
+      }
+
+      updateCheckpointsAndArena() {
+        const pl = this.player;
+        for (const cp of this.checkpoints) {
+          if (!cp.activated && Math.abs(pl.centerX - cp.x) < 52 && Math.abs(pl.bottom - cp.y) < 75) {
+            cp.activated = true;
+            this.checkpoint = { x: cp.x - 16, y: cp.y - 60 };
+            const heal = Math.round(pl.maxHp * 0.45);
+            pl.hp = Math.min(pl.maxHp, pl.hp + heal);
+            this.sfx.levelUp();
+            this.vfx.addRing(cp.x, cp.y - 38, 95, "#72efdd", 5, 0.45);
+            this.showBanner(`✨ Activated [${cp.label}] · Restored +${heal} HP!`, "#72efdd", 3.0);
+          }
+        }
+
+        // 古神坛封锁战逻辑
+        const ar = this.arenaState;
+        if (ar && !ar.cleared) {
+          if (!ar.triggered && pl.centerX >= ar.triggerX) {
+            ar.triggered = true;
+            this.arenaActive = true;
+            this.arenaBounds = { left: ar.leftWall + 8, right: ar.rightWall - 8 };
+            this.spawnArenaWave(ar, 0);
+            this.sfx.reaction();
+            this.showBanner("⚔️ Altar Ambush! Defeat 2 waves to unlock the treasure!", "#fbbf24", 3.2);
+          } else if (ar.triggered) {
+            const aliveInArena = this.monsters.some((m) => !m.dead && m.x >= ar.leftWall - 40 && m.x <= ar.rightWall + 40);
+            if (!aliveInArena) {
+              ar.waveIdx += 1;
+              if (ar.waveIdx < ar.waves.length) {
+                this.spawnArenaWave(ar, ar.waveIdx);
+                this.showBanner(`⚔️ Wave ${ar.waveIdx + 1}/${ar.waves.length} Incoming!`, "#fb7185", 2.4);
+              } else {
+                ar.cleared = true;
+                this.arenaActive = false;
+                this.sfx.levelUp();
+                const rc = ar.rewardChest;
+                this.chests.push({ ...rc, opened: false, vy: 0, falling: false, life: 9999 });
+                this.vfx.addRing(rc.x, rc.y - 20, 120, "#fde047", 6, 0.5);
+                this.showBanner("🏆 Altar Cleared! Epic gear & rune chest unlocked!", "#fde047", 3.6);
+              }
+            }
+          }
+        }
+      }
+
+      spawnArenaWave(ar, idx) {
+        for (const m of ar.waves[idx]) {
+          this.monsters.push(new Monster(m.type, m.x, m.y, 1.05, { isElite: m.isElite, customName: m.customName }));
+          this.vfx.addRing(m.x + 22, m.y + 22, 60, "#c084fc", 4.5, 0.36);
+        }
+      }
+
+      updateAnomaly(dt) {
+        if (!this.activeAnomaly) return;
+        if (this.activeAnomaly.id === "chest_rain") {
+          this.anomalyTimer -= dt; this.chestRainTick -= dt;
+          if (this.chestRainTick <= 0 && this.anomalyTimer > 0) {
+            this.chestRainTick = 4.4;
+            const cx = clamp(this.player.centerX + (Math.random() * 2 - 1) * 420, 80, this.map.width - 80);
+            this.chests.push({ x: cx, y: 40, opened: false, lootType: Math.random() < 0.5 ? "equip" : "rune", vy: 80, falling: true, life: 18 });
+            this.vfx.addText(cx, 95, "🎁 Sky Chest!", "#fde047", 14);
+          }
+          if (this.anomalyTimer <= 0) { this.activeAnomaly = null; this.showBanner("☁️ Chest Rain Ended!", "#bae6fd", 2.0); }
+        } else if (this.activeAnomaly.id === "element_tide") {
+          this.tideTick -= dt;
+          if (this.tideTick <= 0) {
+            this.tideTick = 10.0;
+            const els = Object.keys(ELEMENTS);
+            const chosen = els[Math.floor(Math.random() * els.length)];
+            for (const m of this.monsters) if (!m.dead) this.applyElement(m, chosen, this.player.getStats().atk);
+            this.showBanner(`🌊 Elemental Tide! All foes infused with [${ELEMENTS[chosen].icon} ${ELEMENTS[chosen].name}]`, ELEMENTS[chosen].color, 2.2);
+          }
+        }
+      }
+
+      updateProjectiles(dt) {
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const p = this.projectiles[i];
+          p.life -= dt;
+          if (p.life <= 0) { this.projectiles.splice(i, 1); continue; }
+
+          if (p.flags.homing > 0) {
+            let best = null, bestD = 370;
+            for (const m of this.monsters) {
+              if (m.dead || p.hitSet.has(m)) continue;
+              const d = dist(p.x, p.y, m.centerX, m.centerY);
+              if (d < bestD) { bestD = d; best = m; }
+            }
+            if (best) {
+              const spd = Math.hypot(p.vx, p.vy), desired = Math.atan2(best.centerY - p.y, best.centerX - p.x), cur = Math.atan2(p.vy, p.vx);
+              let diff = desired - cur;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              const nextAng = cur + clamp(diff, -6 * dt, 6 * dt);
+              p.vx = Math.cos(nextAng) * spd; p.vy = Math.sin(nextAng) * spd;
+            }
+          }
+
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (Math.random() < 0.7) {
+            this.vfx.emit(p.x, p.y, 1, { color: p.color, glow: true, speedMin: 10, speedMax: 40, sizeMin: 3, sizeMax: 5.5, lifeMin: 0.14, lifeMax: 0.28, gravity: 0 });
+          }
+
+          let hitWall = false;
+          for (const s of this.map.solids) {
+            if (p.x + p.radius > s.x && p.x - p.radius < s.x + s.w && p.y + p.radius > s.y && p.y - p.radius < s.y + s.h) { hitWall = true; break; }
+          }
+          if (hitWall) { this.onProjectileImpact(p, null); this.projectiles.splice(i, 1); continue; }
+
+          for (const m of this.monsters) {
+            if (m.dead || p.hitSet.has(m)) continue;
+            if (p.x + p.radius > m.x && p.x - p.radius < m.x + m.w && p.y + p.radius > m.y && p.y - p.radius < m.y + m.h) {
+              p.hitSet.add(m);
+              this.onProjectileImpact(p, m);
+              if (!(p.flags.pierce > 0)) { this.projectiles.splice(i, 1); break; }
+            }
+          }
+        }
+      }
+
+      onProjectileImpact(p, primaryTarget) {
+        if (p.aoeRadius > 0) {
+          this.vfx.addRing(p.x, p.y, p.aoeRadius, p.color, 5, 0.3);
+          this.vfx.emit(p.x, p.y, 15, { color: p.color, glow: true, speedMin: 65, speedMax: 185 });
+          for (const m of this.monsters) {
+            if (!m.dead && dist(p.x, p.y, m.centerX, m.centerY) <= p.aoeRadius + m.w * 0.4) {
+              this.damageMonster(m, p.dmg, p.element, { knockX: Math.sign(p.vx) * 160, isSkill: p.isSkill });
+            }
+          }
+        } else if (primaryTarget) {
+          this.damageMonster(primaryTarget, p.dmg, p.element, { knockX: Math.sign(p.vx) * 120, isSkill: p.isSkill });
+        }
+
+        if (p.flags.split > 0 && !p.isSplitChild && primaryTarget) {
+          const baseAng = Math.atan2(p.vy, p.vx), spd = Math.hypot(p.vx, p.vy) * 0.9;
+          [-0.42, 0, 0.42].forEach((offset) => {
+            this.spawnProjectile({
+              x: p.x, y: p.y, vx: Math.cos(baseAng + offset) * spd, vy: Math.sin(baseAng + offset) * spd,
+              radius: 7, dmg: p.dmg * 0.55, element: p.element, color: p.color,
+              life: 0.65, flags: { ...p.flags, split: 0 }, isSplitChild: true, isSkill: p.isSkill,
+            });
+          });
+        }
+
+        if (p.flags.ember > 0) {
+          this.vfx.addZone(p.x, primaryTarget ? primaryTarget.bottom : p.y + 12, 58, 3.0, this.player.getStats().atk * 0.6, "#fb923c", "#f43f5e", "fire");
+        }
+      }
+
+      updateEnemyProjectiles(dt) {
+        const pl = this.player;
+        for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+          const ep = this.enemyProjectiles[i];
+          ep.life -= dt; ep.x += ep.vx * dt; ep.y += ep.vy * dt;
+          if (ep.life <= 0) { this.enemyProjectiles.splice(i, 1); continue; }
+          if (ep.x + ep.radius > pl.x && ep.x - ep.radius < pl.x + pl.w && ep.y + ep.radius > pl.y && ep.y - ep.radius < pl.y + pl.h) {
+            pl.takeDamage(ep.dmg, Math.sign(ep.vx) || 1, this);
+            this.enemyProjectiles.splice(i, 1);
+          }
+        }
+      }
+
+      updateDrops(dt) {
+        const pl = this.player;
+        const goldMult = pl.getStats().goldMult;
+        for (let i = this.drops.length - 1; i >= 0; i--) {
+          const d = this.drops[i];
+          d.life -= dt;
+          if (d.life <= 0) { this.drops.splice(i, 1); continue; }
+          d.vy = Math.min(600, d.vy + 1200 * dt);
+          d.x += d.vx * dt; d.y += d.vy * dt;
+          d.vx *= Math.pow(0.25, dt);
+
+          for (const s of this.map.solids) {
+            if (d.x > s.x && d.x < s.x + s.w && d.y + 8 > s.y && d.y < s.y + 26 && d.vy > 0) {
+              d.y = s.y - 8; d.vy = -d.vy * 0.32;
+            }
+          }
+
+          const distance = dist(d.x, d.y, pl.centerX, pl.centerY);
+          const magnetDist = d.kind === "equip" ? 75 : 120;
+          if (distance < magnetDist) {
+            d.x = lerp(d.x, pl.centerX, 10 * dt);
+            d.y = lerp(d.y, pl.centerY, 10 * dt);
+          }
+          if (distance < 30) {
+            if (d.kind === "gold") {
+              const adMult = this.doubleGoldTimer > 0 ? 2 : 1;
+              const g = Math.max(1, Math.round(d.value * goldMult * adMult));
+              pl.gold += g; pl.totalGoldEarned += g; this.sfx.coin();
+            } else if (d.kind === "heal") {
+              pl.hp = Math.min(pl.maxHp, pl.hp + d.value);
+              this.vfx.addText(pl.centerX, pl.y - 12, `+${d.value} HP`, "#4ade80", 14);
+              this.sfx.coin();
+            } else if (d.kind === "shard") {
+              pl.runeShards += d.value;
+              this.vfx.addText(pl.centerX, pl.y - 12, "+1 Rune Shard", "#d8b4fe", 13);
+              this.sfx.coin();
+            } else if (d.kind === "equip") {
+              pl.equipBag.push(d.item);
+              const rm = RARITY_META[d.item.rarity];
+              this.sfx.chest();
+              this.vfx.addText(pl.centerX, pl.y - 26, `✨ Looted ${rm.name} ${d.item.name}`, rm.color, 17, true);
+              this.showBanner(`🛡️ New Gear: ${d.item.icon} [${rm.name} ${d.item.name}]! Press Tab to equip`, rm.color, 3.2);
+            }
+            this.drops.splice(i, 1);
+          }
+        }
+      }
+
+      updateChestsAndPortals(dt) {
+        const pl = this.player, interact = this.input.justPressed("KeyE");
+        for (let i = this.chests.length - 1; i >= 0; i--) {
+          const c = this.chests[i];
+          if (c.life < 9000) { c.life -= dt; if (c.life <= 0 && !c.opened) { this.chests.splice(i, 1); continue; } }
+          if (c.falling) {
+            c.vy += 900 * dt; c.y += c.vy * dt;
+            for (const s of this.map.solids) {
+              if (c.x > s.x && c.x < s.x + s.w && c.y >= s.y) { c.y = s.y; c.falling = false; c.vy = 0; }
+            }
+          }
+          if (!c.opened && interact && dist(pl.centerX, pl.bottom, c.x, c.y) < 76) this.openChest(c);
+        }
+        const bossAlive = this.monsters.some((m) => m.isBoss && !m.dead);
+        for (const pt of this.portals) {
+          if (pt.lockedUntilBossDead && bossAlive) continue;
+          if (interact && dist(pl.centerX, pl.bottom, pt.x, pt.y) < 84) {
+            this.sfx.chest(); this.loadMap(pt.targetMap); break;
+          }
+        }
+      }
+
+      updateGhost(dt) {
+        const g = this.ghost;
+        if (!g) return;
+        if (g.pauseTimer > 0) { g.pauseTimer -= dt; return; }
+        const target = g.waypoints[g.wpIndex];
+        if (dist(g.x, g.y, target.x, target.y) < 8) {
+          g.wpIndex = (g.wpIndex + 1) % g.waypoints.length; g.pauseTimer = 1.4;
+        } else {
+          const ang = Math.atan2(target.y - g.y, target.x - g.x);
+          g.x += Math.cos(ang) * 125 * dt; g.y += Math.sin(ang) * 125 * dt;
+        }
+      }
+
+      updateCamera(dt) {
+        const p = this.player;
+        this.camera.lookAhead += (p.facing * GAME_CONFIG.cameraLookAhead - this.camera.lookAhead) * (1 - Math.exp(-5 * dt));
+        const tx = clamp(p.centerX + this.camera.lookAhead - GAME_CONFIG.width / 2, 0, Math.max(0, this.map.width - GAME_CONFIG.width));
+        const ty = clamp(p.centerY + GAME_CONFIG.cameraOffsetY - GAME_CONFIG.height / 2, 0, Math.max(0, this.map.height - GAME_CONFIG.height));
+        const k = 1 - Math.exp(-GAME_CONFIG.cameraLerp * dt);
+        this.camera.x += (tx - this.camera.x) * k;
+        this.camera.y += (ty - this.camera.y) * k;
+        if (this.camera.shakeTimer > 0) this.camera.shakeTimer = Math.max(0, this.camera.shakeTimer - dt);
+      }
+
+      // =====================================================================
+      // 商业手绘多层次渲染
+      // =====================================================================
+      render() {
+        const ctx = this.ctx, W = GAME_CONFIG.width, H = GAME_CONFIG.height;
+        ctx.clearRect(0, 0, W, H);
+        this.renderHandPaintedBackdrop(ctx, W, H);
+
+        const sx = this.camera.shakeTimer > 0 ? (Math.random() * 2 - 1) * this.camera.shakeMag : 0;
+        const sy = this.camera.shakeTimer > 0 ? (Math.random() * 2 - 1) * this.camera.shakeMag : 0;
+        const camX = Math.round(this.camera.x + sx), camY = Math.round(this.camera.y + sy);
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        this.renderPainterlyMap(ctx);
+        this.renderCheckpointsAndBarriers(ctx);
+        this.renderPortals(ctx);
+        this.renderChests(ctx);
+        this.renderGhost(ctx);
+        this.renderDrops(ctx);
+
+        this.vfx.renderAfterimages(ctx, this.assets);
+        for (const m of this.monsters) m.render(ctx, this.assets);
+        this.player.render(ctx, this.assets);
+        this.renderProjectiles(ctx);
+        this.vfx.renderWorld(ctx);
+
+        ctx.restore();
+
+        if (this.activeAnomaly && this.activeAnomaly.id === "fog") this.renderFogOverlay(ctx, camX, camY);
+        this.vfx.renderAmbient(ctx, this.map.theme);
+        this.renderVignette(ctx, W, H);
+        this.renderHUD(ctx, W, H);
+      }
+
+      renderHandPaintedBackdrop(ctx, W, H) {
+        const bg = this.assets.get(this.map.bgKey);
+        if (bg) {
+          const drawH = H * 1.12, drawW = drawH * (bg.width / bg.height);
+          const scrollRatio = clamp(this.camera.x / Math.max(1, this.map.width - W), 0, 1);
+          const panX = -scrollRatio * Math.max(0, drawW - W);
+          const panY = -clamp(this.camera.y / Math.max(1, this.map.height - H), 0, 1) * (drawH - H);
+          ctx.drawImage(bg, panX, panY, drawW, drawH);
+        } else {
+          ctx.fillStyle = "#4fa8e8"; ctx.fillRect(0, 0, W, H);
+        }
+
+        const mistGrad = ctx.createLinearGradient(0, H * 0.45, 0, H);
+        if (this.map.theme === "morning") { mistGrad.addColorStop(0, "rgba(255,248,226,0)"); mistGrad.addColorStop(1, "rgba(232,246,255,0.28)"); }
+        else if (this.map.theme === "forest") { mistGrad.addColorStop(0, "rgba(18,44,42,0.08)"); mistGrad.addColorStop(1, "rgba(15,38,36,0.34)"); }
+        else if (this.map.theme === "sunset") { mistGrad.addColorStop(0, "rgba(42,18,56,0.06)"); mistGrad.addColorStop(1, "rgba(38,16,48,0.34)"); }
+        else { mistGrad.addColorStop(0, "rgba(18,14,44,0.08)"); mistGrad.addColorStop(1, "rgba(14,12,36,0.32)"); }
+        ctx.fillStyle = mistGrad; ctx.fillRect(0, 0, W, H);
+
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const rayCol = this.map.theme === "sunset" ? "255,206,130" : (this.map.theme === "twilight" ? "165,220,255" : "255,250,215");
+        for (let i = 0; i < 3; i++) {
+          const rx = 180 + i * 340 - (this.camera.x * 0.07 % 340);
+          const alpha = 0.055 + 0.025 * Math.sin(this.time * 0.8 + i * 2.1);
+          const rg = ctx.createLinearGradient(rx, 0, rx - 180, H);
+          rg.addColorStop(0, `rgba(${rayCol},${alpha})`); rg.addColorStop(1, `rgba(${rayCol},0)`);
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 125, 0); ctx.lineTo(rx - 80, H); ctx.lineTo(rx - 210, H); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      renderPainterlyMap(ctx) {
+        const map = this.map;
+        for (const l of (map.lanterns || [])) {
+          ctx.fillStyle = "#3a2920"; ctx.fillRect(l.x - 3, l.y - 62, 6, 62); ctx.fillRect(l.x - 3, l.y - 62, 18, 4);
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          const flicker = 46 + Math.sin(this.time * 6 + l.x) * 4;
+          const lg = ctx.createRadialGradient(l.x + 12, l.y - 48, 3, l.x + 12, l.y - 48, flicker);
+          lg.addColorStop(0, "rgba(255,246,185,0.95)"); lg.addColorStop(0.42, "rgba(255,190,82,0.34)"); lg.addColorStop(1, "rgba(255,190,82,0)");
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(l.x + 12, l.y - 48, flicker, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = "#fff3b0"; roundRect(ctx, l.x + 7, l.y - 54, 10, 12, 3); ctx.fill();
+          ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 1.4; ctx.stroke();
+        }
+
+        for (const s of map.solids) {
+          ctx.save();
+          if (s.kind === "grass") {
+            ctx.fillStyle = this.patterns.dirt; roundRect(ctx, s.x, s.y + 10, s.w, s.h - 10, 8); ctx.fill();
+            ctx.strokeStyle = "#2b1b12"; ctx.lineWidth = 2.4; ctx.stroke();
+            ctx.fillStyle = "rgba(18,12,8,0.38)"; ctx.fillRect(s.x + 2, s.y + 20, s.w - 4, 8);
+            const gg = ctx.createLinearGradient(0, s.y - 2, 0, s.y + 22);
+            gg.addColorStop(0, "#a7e68e"); gg.addColorStop(0.35, "#59b56c"); gg.addColorStop(1, "#2a6f4e");
+            ctx.fillStyle = gg; roundRect(ctx, s.x - 4, s.y - 2, s.w + 8, 22, 9); ctx.fill();
+            ctx.strokeStyle = "#19432f"; ctx.lineWidth = 2.2; ctx.stroke();
+            ctx.fillStyle = "rgba(235,255,196,0.65)"; roundRect(ctx, s.x + 6, s.y + 1, s.w - 12, 4, 2); ctx.fill();
+
+            const startX = Math.max(s.x + 18, Math.floor((this.camera.x - 40) / 34) * 34);
+            const endX = Math.min(s.x + s.w - 18, this.camera.x + GAME_CONFIG.width + 60);
+            for (let gx = startX; gx < endX; gx += 34) {
+              if (gx < s.x + 14) continue;
+              const sway = Math.sin(this.time * 2.4 + gx * 0.05) * 2.5;
+              ctx.strokeStyle = "#2d7a4d"; ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(gx, s.y); ctx.quadraticCurveTo(gx + sway, s.y - 9, gx + sway * 1.4 - 3, s.y - 12);
+              ctx.moveTo(gx + 5, s.y); ctx.quadraticCurveTo(gx + 5 + sway, s.y - 8, gx + 8 + sway * 1.3, s.y - 10);
+              ctx.stroke();
+              ctx.fillStyle = "#3f965c"; ctx.beginPath(); ctx.arc(gx + 4, s.y + 20, 6, 0, Math.PI); ctx.fill();
+              if ((Math.floor(gx) % 102) < 34) {
+                ctx.fillStyle = (gx % 68 < 34) ? "#ffd166" : "#ff9ebb";
+                ctx.beginPath(); ctx.arc(gx + 3 + sway, s.y - 10, 3.2, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          } else if (s.kind === "stone") {
+            ctx.fillStyle = this.patterns.stone; roundRect(ctx, s.x, s.y, s.w, s.h, 7); ctx.fill();
+            ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 2.4; ctx.stroke();
+            ctx.fillStyle = "#6cc07d"; roundRect(ctx, s.x - 2, s.y - 2, s.w + 4, 10, 5); ctx.fill();
+            ctx.strokeStyle = "#1d4a32"; ctx.lineWidth = 1.6; ctx.stroke();
+          } else {
+            ctx.fillStyle = this.patterns.temple; ctx.fillRect(s.x, s.y, s.w, s.h);
+            const trim = ctx.createLinearGradient(0, s.y, 0, s.y + 12);
+            trim.addColorStop(0, "#ffe8a3"); trim.addColorStop(0.55, "#d89c3e"); trim.addColorStop(1, "#7c4d18");
+            ctx.fillStyle = trim; ctx.fillRect(s.x, s.y, s.w, 11);
+            ctx.strokeStyle = "#261a3b"; ctx.lineWidth = 2; ctx.strokeRect(s.x, s.y, s.w, 11);
+          }
+          ctx.restore();
+        }
+
+        for (const p of map.oneWayPlatforms) {
+          ctx.save();
+          if (p.style === "wood") {
+            ctx.fillStyle = "rgba(18,12,8,0.3)"; roundRect(ctx, p.x + 3, p.y + 6, p.w, p.h, 7); ctx.fill();
+            const wg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+            wg.addColorStop(0, "#f2c185"); wg.addColorStop(0.5, "#b5743c"); wg.addColorStop(1, "#6f3f1b");
+            ctx.fillStyle = wg; roundRect(ctx, p.x, p.y, p.w, p.h, 7); ctx.fill();
+            ctx.strokeStyle = "#3a1f0c"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = "#fde047";
+            for (let x = p.x + 16; x < p.x + p.w - 12; x += 38) { ctx.beginPath(); ctx.arc(x, p.y + p.h / 2, 2.2, 0, Math.PI * 2); ctx.fill(); }
+          } else {
+            ctx.fillStyle = "rgba(108,152,212,0.42)"; roundRect(ctx, p.x + 6, p.y + 6, p.w - 12, p.h, 11); ctx.fill();
+            const cg = ctx.createLinearGradient(0, p.y - 2, 0, p.y + p.h);
+            cg.addColorStop(0, "#ffffff"); cg.addColorStop(0.65, "#e6f4ff"); cg.addColorStop(1, "#bfdcf7");
+            ctx.fillStyle = cg; roundRect(ctx, p.x, p.y, p.w, p.h, 10); ctx.fill();
+            ctx.strokeStyle = "rgba(67,108,158,0.55)"; ctx.lineWidth = 1.8; ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            for (let cx = p.x + 18; cx < p.x + p.w - 14; cx += 28) { ctx.beginPath(); ctx.arc(cx, p.y + 4, 10, Math.PI, 0); ctx.fill(); }
+          }
+          ctx.restore();
+        }
+
+        for (const s of map.signposts) {
+          ctx.fillStyle = "#6e4220"; ctx.fillRect(s.x - 3.5, s.y - 36, 7, 36);
+          ctx.fillStyle = "#c9894b"; roundRect(ctx, s.x - 18, s.y - 48, 36, 20, 4); ctx.fill();
+          ctx.strokeStyle = "#3c210d"; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.save();
+          ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif"; const w1 = ctx.measureText(s.title).width;
+          ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif"; const w2 = ctx.measureText(s.text).width;
+          const bw = Math.max(w1, w2) + 26, bx = s.x - bw / 2, by = s.y - 108 + Math.sin(this.time * 2.5 + s.x) * 2.5;
+          ctx.fillStyle = "rgba(22,29,48,0.88)"; roundRect(ctx, bx, by, bw, 44, 10); ctx.fill();
+          ctx.strokeStyle = "rgba(246,211,128,0.65)"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.textAlign = "center"; ctx.fillStyle = "#ffe596"; ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(s.title, s.x, by + 18);
+          ctx.fillStyle = "#ebf3ff"; ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(s.text, s.x, by + 35);
+          ctx.restore();
+        }
+      }
+
+      renderCheckpointsAndBarriers(ctx) {
+        // 云端存档水晶
+        for (const cp of this.checkpoints) {
+          const floatY = Math.sin(this.time * 3 + cp.x) * 5;
+          ctx.save();
+          ctx.translate(cp.x, cp.y);
+          // 底座
+          ctx.fillStyle = "#475569"; roundRect(ctx, -18, -10, 36, 10, 4); ctx.fill();
+          // 水晶光晕
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          const col = cp.activated ? "rgba(114,239,221,0.68)" : "rgba(148,163,184,0.35)";
+          const g = ctx.createRadialGradient(0, -40 + floatY, 4, 0, -40 + floatY, cp.activated ? 52 : 28);
+          g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -40 + floatY, cp.activated ? 52 : 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          // 菱形晶柱
+          ctx.fillStyle = cp.activated ? "#72efdd" : "#94a3b8";
+          ctx.beginPath();
+          ctx.moveTo(0, -64 + floatY); ctx.lineTo(14, -40 + floatY); ctx.lineTo(0, -16 + floatY); ctx.lineTo(-14, -40 + floatY);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.font = "bold 11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = cp.activated ? "#72efdd" : "#cbd5e1";
+          ctx.fillText(cp.activated ? "✨ Saved" : "Checkpoint", 0, -74 + floatY);
+          ctx.restore();
+        }
+
+        // 封锁战魔法结界光墙
+        if (this.arenaActive) {
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          [this.arenaBounds.left, this.arenaBounds.right].forEach((bx) => {
+            const g = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
+            g.addColorStop(0, "rgba(251,191,36,0)"); g.addColorStop(0.5, "rgba(251,191,36,0.75)"); g.addColorStop(1, "rgba(251,191,36,0)");
+            ctx.fillStyle = g; ctx.fillRect(bx - 16, 120, 32, 460);
+          });
+          ctx.restore();
+        }
+      }
+
+      renderPortals(ctx) {
+        const bossAlive = this.monsters.some((m) => m.isBoss && !m.dead);
+        for (const pt of this.portals) {
+          if (pt.lockedUntilBossDead && bossAlive) continue;
+          ctx.save(); ctx.translate(pt.x, pt.y - 52); ctx.globalCompositeOperation = "lighter";
+          const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 62);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, "#38bdf8"); g.addColorStop(0.7, "rgba(168,85,247,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 44, 60, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.rotate(this.time * 2.1); ctx.strokeStyle = "#ffe8a3"; ctx.lineWidth = 2.6; ctx.setLineDash([12, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          const near = dist(this.player.centerX, this.player.bottom, pt.x, pt.y) < 98;
+          ctx.save(); ctx.textAlign = "center"; ctx.font = "bold 13px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(12,18,34,0.9)";
+          const label = near ? `[Press E] ${pt.label}` : pt.label;
+          ctx.strokeText(label, pt.x, pt.y - 118); ctx.fillStyle = near ? "#fde047" : "#e0f2fe"; ctx.fillText(label, pt.x, pt.y - 118);
+          ctx.restore();
+        }
+      }
+
+      renderChests(ctx) {
+        const chestImg = this.assets.get("chest");
+        for (const c of this.chests) {
+          ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y));
+          if (!c.opened) {
+            ctx.save(); ctx.globalCompositeOperation = "lighter";
+            const glowCol = c.guaranteedRarity === "legendary" ? "rgba(251,191,36,0.78)" : (c.guaranteedRarity === "epic" ? "rgba(192,132,252,0.68)" : "rgba(255,224,128,0.58)");
+            const g = ctx.createRadialGradient(0, -22, 4, 0, -22, 48);
+            g.addColorStop(0, glowCol); g.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -22, 48, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          if (chestImg) {
+            const dh = 46, dw = dh * (chestImg.width / chestImg.height);
+            ctx.globalAlpha = c.opened ? 0.45 : 1.0;
+            ctx.drawImage(chestImg, -dw * 0.5, -dh + 4, dw, dh);
+            ctx.globalAlpha = 1.0;
+          }
+          if (!c.opened && dist(this.player.centerX, this.player.bottom, c.x, c.y) < 84) {
+            ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.textAlign = "center";
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(12,18,34,0.92)";
+            ctx.strokeText("[Press E to Open]", 0, -52); ctx.fillStyle = "#fde047"; ctx.fillText("[Press E to Open]", 0, -52);
+          }
+          ctx.restore();
+        }
+      }
+
+      renderGhost(ctx) {
+        const g = this.ghost;
+        if (!g) return;
+        const heroImg = this.assets.get("hero_mage");
+        ctx.save(); ctx.translate(g.x, g.y + Math.sin(this.time * 3) * 5);
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.46 + Math.sin(this.time * 4) * 0.08;
+        if (heroImg) { const dh = 74, dw = dh * (heroImg.width / heroImg.height); ctx.drawImage(heroImg, -dw * 0.46, -dh + 5, dw, dh); }
+        ctx.restore();
+
+        if (dist(this.player.centerX, this.player.centerY, g.x, g.y - 24) < 250) {
+          ctx.save(); ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          const bw = Math.min(370, ctx.measureText(g.hint).width + 26), bx = g.x - bw / 2, by = g.y - 122;
+          ctx.fillStyle = "rgba(15,25,48,0.88)"; roundRect(ctx, bx, by, bw, 44, 10); ctx.fill();
+          ctx.strokeStyle = "rgba(125,211,252,0.65)"; ctx.lineWidth = 1.3; ctx.stroke();
+          ctx.textAlign = "center"; ctx.fillStyle = "#72efdd"; ctx.font = "bold 11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(`👻 ${g.name}`, g.x, by + 16);
+          ctx.fillStyle = "#f0f9ff"; ctx.font = "11px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillText(g.hint.slice(0, 36), g.x, by + 34);
+          ctx.restore();
+        }
+      }
+
+      renderDrops(ctx) {
+        for (const d of this.drops) {
+          if (d.kind === "equip") {
+            // 商业 ARPG 装备冲天光柱（白/蓝/紫/金）
+            const rm = RARITY_META[d.item.rarity];
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            const beamH = d.item.rarity === "legendary" ? 190 : (d.item.rarity === "epic" ? 150 : 105);
+            const bg = ctx.createLinearGradient(d.x, d.y, d.x, d.y - beamH);
+            bg.addColorStop(0, rm.beam); bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bg; ctx.fillRect(d.x - 10, d.y - beamH, 20, beamH);
+
+            const orb = ctx.createRadialGradient(d.x, d.y - 6, 2, d.x, d.y - 6, 20);
+            orb.addColorStop(0, "#ffffff"); orb.addColorStop(0.5, rm.color); orb.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(d.x, d.y - 6, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            ctx.save(); ctx.textAlign = "center"; ctx.font = "16px sans-serif";
+            ctx.fillText(d.item.icon, d.x, d.y - 1);
+            ctx.font = "bold 11px system-ui, -apple-system, 'Segoe UI', sans-serif";
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,16,32,0.92)";
+            const lbl = `${rm.name}·${d.item.name}`;
+            ctx.strokeText(lbl, d.x, d.y - 26); ctx.fillStyle = rm.color; ctx.fillText(lbl, d.x, d.y - 26);
+            ctx.restore();
+          } else {
+            ctx.save(); ctx.globalCompositeOperation = "lighter";
+            const color = d.kind === "gold" ? "#fbbf24" : (d.kind === "heal" ? "#4ade80" : "#c084fc");
+            const g = ctx.createRadialGradient(d.x, d.y, 1, d.x, d.y, 14);
+            g.addColorStop(0, "#ffffff"); g.addColorStop(0.48, color); g.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      renderProjectiles(ctx) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        for (const p of this.projectiles) {
+          const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.radius * 2.2);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, p.color); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const ep of this.enemyProjectiles) {
+          const col = ep.element === "poison" ? "#4ade80" : "#fb7185";
+          const g = ctx.createRadialGradient(ep.x, ep.y, 2, ep.x, ep.y, ep.radius * 2.3);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, col); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius * 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      renderFogOverlay(ctx, camX, camY) {
+        const fc = this.fogCtx, W = GAME_CONFIG.width, H = GAME_CONFIG.height;
+        fc.clearRect(0, 0, W, H); fc.fillStyle = "rgba(6,11,24,0.90)"; fc.fillRect(0, 0, W, H);
+        const px = this.player.centerX - camX, py = this.player.centerY - camY;
+        fc.save(); fc.globalCompositeOperation = "destination-out";
+        const g = fc.createRadialGradient(px, py, 58, px, py, 215);
+        g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,0.82)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        fc.fillStyle = g; fc.beginPath(); fc.arc(px, py, 215, 0, Math.PI * 2); fc.fill();
+        fc.restore(); ctx.drawImage(this.fogCanvas, 0, 0);
+
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        for (const m of this.monsters) {
+          if (m.dead) continue;
+          const mx = m.centerX - camX, my = m.centerY - camY - 6;
+          ctx.fillStyle = m.eyeColor || "#fde047";
+          ctx.beginPath(); ctx.arc(mx - 6, my, 3.5, 0, Math.PI * 2); ctx.arc(mx + 6, my, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      renderVignette(ctx, W, H) {
+        const v = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.68);
+        v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(8,12,24,0.34)");
+        ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      }
+
+      renderHUD(ctx, W, H) {
+        const p = this.player;
+        const stats = p.getStats();
+        ctx.save();
+
+        // 1. 左上角冒险者状态卡
+        ctx.fillStyle = "rgba(16, 22, 42, 0.85)";
+        roundRect(ctx, 16, 14, 330, 80, 13); ctx.fill();
+        ctx.strokeStyle = "rgba(246, 211, 128, 0.58)"; ctx.lineWidth = 1.6; ctx.stroke();
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(52, 54, 27, 0, Math.PI * 2); ctx.fillStyle = "#1d3557"; ctx.fill(); ctx.clip();
+        const heroImg = this.assets.get("hero_mage");
+        if (heroImg) ctx.drawImage(heroImg, 20, 23, 66, 72);
+        ctx.restore();
+        ctx.strokeStyle = "#f6cf71"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(52, 54, 27, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = "#ffe8a3"; ctx.font = "bold 13px system-ui, -apple-system, 'Segoe UI', sans-serif";
+        ctx.fillText(`Lv.${p.level} ATK ${stats.atk}`, 89, 34);
+        ctx.fillStyle = "#fbbf24"; ctx.fillText(`🪙 ${p.gold}`, 192, 34);
+        ctx.fillStyle = "#7dd3fc"; ctx.fillText(`🛡️ ${p.equipBag.length}`, 252, 34);
+        ctx.fillStyle = "#d8b4fe"; ctx.fillText(`🔮 ${p.runeBag.length}`, 300, 34);
+
+        ctx.fillStyle = "rgba(255,255,255,0.14)"; roundRect(ctx, 89, 43, 240, 17, 6); ctx.fill();
+        const hpGrad = ctx.createLinearGradient(89, 43, 329, 43);
+        hpGrad.addColorStop(0, "#fb7185"); hpGrad.addColorStop(1, "#e11d48");
+        ctx.fillStyle = hpGrad; roundRect(ctx, 89, 43, 240 * clamp(p.hp / p.maxHp, 0, 1), 17, 6); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(`HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 168, 55);
+
+        ctx.fillStyle = "rgba(255,255,255,0.12)"; roundRect(ctx, 89, 67, 240, 7, 3.5); ctx.fill();
+        ctx.fillStyle = "#38bdf8"; roundRect(ctx, 89, 67, 240 * clamp(p.xp / p.xpToNext, 0, 1), 7, 3.5); ctx.fill();
+
+        // 2. 右上角：关卡推进迷你进度条 + 异变/云塔状态
+        const rightBoxW = 240, rightX = W - rightBoxW - 16;
+        if (!this.map.isTower) {
+          const pct = clamp(p.centerX / Math.max(1, this.map.width - 120), 0, 1);
+          ctx.fillStyle = "rgba(16, 22, 42, 0.84)";
+          roundRect(ctx, rightX, 14, rightBoxW, 46, 11); ctx.fill();
+          ctx.strokeStyle = "rgba(246, 211, 128, 0.45)"; ctx.lineWidth = 1.4; ctx.stroke();
+
+          ctx.fillStyle = "#ffe8a3"; ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          ctx.fillText(`🗺️ ${this.map.name}`, rightX + 12, 31);
+          ctx.fillStyle = "#9be8ff"; ctx.textAlign = "right";
+          ctx.fillText(`${Math.round(pct * 100)}%`, rightX + rightBoxW - 12, 31);
+          ctx.textAlign = "left";
+
+          const barX = rightX + 12, barY = 41, barW = rightBoxW - 24;
+          ctx.fillStyle = "rgba(255,255,255,0.16)"; roundRect(ctx, barX, barY, barW, 8, 4); ctx.fill();
+          ctx.fillStyle = "#72efdd"; roundRect(ctx, barX, barY, barW * pct, 8, 4); ctx.fill();
+          // 标出存档水晶位置
+          for (const cp of this.checkpoints) {
+            const cx = barX + barW * clamp(cp.x / this.map.width, 0, 1);
+            ctx.fillStyle = cp.activated ? "#72efdd" : "#cbd5e1";
+            ctx.beginPath(); ctx.arc(cx, barY + 4, 3.8, 0, Math.PI * 2); ctx.fill();
+          }
+          // 玩家位置点
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(barX + barW * pct, barY + 4, 4.8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(16, 22, 42, 0.86)"; roundRect(ctx, rightX, 14, rightBoxW, 38, 11); ctx.fill();
+          ctx.strokeStyle = "#d8b4fe"; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = "#f3e8ff"; ctx.font = "bold 13px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          ctx.fillText(`🏛️ Cloud Tower · Floor ${this.towerFloor}`, rightX + 20, 38);
+        }
+
+        if (this.activeAnomaly) {
+          const an = this.activeAnomaly;
+          const timeText = an.duration > 0 ? ` (${Math.ceil(this.anomalyTimer)}s)` : "";
+          const label = `Anomaly: ${an.icon} ${an.name}${timeText}`;
+          ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          const bw = Math.max(rightBoxW, ctx.measureText(label).width + 24);
+          const ay = this.map.isTower ? 58 : 66;
+          ctx.fillStyle = "rgba(16, 22, 42, 0.86)"; roundRect(ctx, W - bw - 16, ay, bw, 30, 9); ctx.fill();
+          ctx.strokeStyle = "#72efdd"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = "#72efdd"; ctx.fillText(label, W - bw - 4, ay + 20);
+        }
+
+        // 3. Boss 鎏金大血条（激活后显示）
+        const boss = this.monsters.find((m) => m.isBoss && !m.dead && m.bossActivated);
+        if (boss) {
+          const bw = 430, bx = (W - bw) / 2 + 20;
+          ctx.fillStyle = "rgba(16, 20, 38, 0.88)"; roundRect(ctx, bx - 14, 16, bw + 28, 54, 12); ctx.fill();
+          ctx.strokeStyle = boss.phase === 3 ? "#fb7185" : "#f6cf71"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#ffe8a3"; ctx.font = "bold 13px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          const phaseLabel = boss.phase === 3 ? "[BERSERK · Core Exposed: 2x Reaction]" : `[Phase ${boss.phase}/3]`;
+          ctx.fillText(`👹 ${boss.name} ${phaseLabel}`, bx, 36);
+          ctx.fillStyle = "rgba(255,255,255,0.16)"; roundRect(ctx, bx, 45, bw, 14, 5); ctx.fill();
+          const bg = ctx.createLinearGradient(bx, 45, bx + bw, 45);
+          bg.addColorStop(0, boss.phase === 3 ? "#e11d48" : "#d97706"); bg.addColorStop(1, boss.phase === 3 ? "#fb7185" : "#fde047");
+          ctx.fillStyle = bg; roundRect(ctx, bx, 45, bw * clamp(boss.hp / boss.maxHp, 0, 1), 14, 5); ctx.fill();
+        }
+
+        // 4. 底部技能快捷栏 + 左下角已穿戴装备微缩图标条
+        const skills = ["K", "L", "U"], cardW = 98, cardH = 68, gap = 12;
+        const totalW = skills.length * cardW + (skills.length - 1) * gap;
+        const startX = (W - totalW) / 2, startY = H - cardH - 14;
+
+        skills.forEach((k, idx) => {
+          const cfg = SKILL_CONFIG[k], x = startX + idx * (cardW + gap);
+          const cd = p.cooldowns[k], maxCd = cfg.cooldown * p.getSkillModifiers(k).cdMult;
+          ctx.fillStyle = "rgba(16, 22, 42, 0.86)"; roundRect(ctx, x, startY, cardW, cardH, 12); ctx.fill();
+          ctx.strokeStyle = cd > 0 ? "rgba(148,163,184,0.35)" : cfg.color; ctx.lineWidth = 2; ctx.stroke();
+          ctx.textAlign = "center"; ctx.font = "21px sans-serif"; ctx.fillText(ELEMENTS[cfg.element].icon, x + cardW / 2, startY + 31);
+          ctx.font = "bold 12px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.fillStyle = "#fff8eb"; ctx.fillText(`${k} ${cfg.name}`, x + cardW / 2, startY + 50);
+          p.skillRunes[k].forEach((r, sIdx) => {
+            ctx.fillStyle = r ? RARITY_META[r.rarity].color : "rgba(255,255,255,0.22)";
+            ctx.beginPath(); ctx.arc(x + cardW / 2 - 12 + sIdx * 12, startY + 60, 3.2, 0, Math.PI * 2); ctx.fill();
+          });
+          if (cd > 0) {
+            ctx.fillStyle = "rgba(8, 12, 26, 0.72)";
+            const h = cardH * clamp(cd / maxCd, 0, 1);
+            roundRect(ctx, x, startY + (cardH - h), cardW, h, 11); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px Consolas, monospace"; ctx.fillText(cd.toFixed(1), x + cardW / 2, startY + 40);
+          }
+        });
+
+        // 左下角 4 格穿戴装备速览
+        const slotKeys = ["weapon", "hat", "cloak", "accessory"];
+        slotKeys.forEach((sk, i) => {
+          const eq = p.equipment[sk];
+          const ex = 16 + i * 44, ey = H - 52;
+          ctx.fillStyle = "rgba(16, 22, 42, 0.84)";
+          roundRect(ctx, ex, ey, 38, 38, 9); ctx.fill();
+          ctx.strokeStyle = eq ? RARITY_META[eq.rarity].color : "rgba(255,255,255,0.2)";
+          ctx.lineWidth = eq ? 2 : 1.2; ctx.stroke();
+          ctx.textAlign = "center"; ctx.font = "18px sans-serif";
+          ctx.globalAlpha = eq ? 1.0 : 0.32;
+          ctx.fillText(eq ? eq.icon : EQUIP_SLOTS[sk].icon, ex + 19, ey + 26);
+          ctx.globalAlpha = 1.0;
+        });
+
+        // 5. 顶部事件横幅
+        if (this.banner.timer > 0) {
+          const alpha = clamp(this.banner.timer / 0.45, 0, 1);
+          ctx.globalAlpha = alpha;
+          ctx.font = "bold 14px system-ui, -apple-system, 'Segoe UI', sans-serif";
+          const tw = ctx.measureText(this.banner.text).width + 38, bx = (W - tw) / 2, by = boss ? 80 : 68;
+          ctx.fillStyle = "rgba(15, 20, 38, 0.9)"; roundRect(ctx, bx, by, tw, 36, 18); ctx.fill();
+          ctx.strokeStyle = this.banner.color; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.textAlign = "center"; ctx.fillStyle = this.banner.color; ctx.fillText(this.banner.text, W / 2, by + 23);
+        }
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 装备与符文双页签背包 UI
+      // =====================================================================
+      toggleInventory(forceState) {
+        const modal = document.getElementById("inventoryModal");
+        const nextOpen = forceState !== undefined ? forceState : !modal.classList.contains("open");
+        modal.classList.toggle("open", nextOpen);
+        this.paused = nextOpen;
+        if (nextOpen) this.renderInventoryUI();
+      }
+
+      renderInventoryUI() {
+        const p = this.player;
+        const stats = p.getStats();
+
+        // --- 渲染装备页 ---
+        const equipSlotsGrid = document.getElementById("equipSlotsGrid");
+        const equipBagGrid = document.getElementById("equipBagGrid");
+        const equipStatsStrip = document.getElementById("equipStatsStrip");
+        const activeAffixesList = document.getElementById("activeAffixesList");
+
+        const power = Math.round(stats.atk * 4 + stats.maxHp * 0.5 + stats.cdr * 120 + (stats.reactionMult - 1) * 140);
+        document.getElementById("equipPowerLabel").textContent = `Power: ${power}`;
+        document.getElementById("equipBagCount").textContent = `${p.equipBag.length} in bag`;
+
+        equipSlotsGrid.innerHTML = "";
+        ["weapon", "hat", "cloak", "accessory"].forEach((slotId) => {
+          const meta = EQUIP_SLOTS[slotId];
+          const eq = p.equipment[slotId];
+          const card = document.createElement("div");
+          card.className = "equip-slot-card" + (eq ? ` filled rarity-${eq.rarity}` : "");
+          if (eq) {
+            const rm = RARITY_META[eq.rarity];
+            card.innerHTML = `
+              <div class="slot-label"><span>${meta.icon} ${meta.name}</span><span class="badge-${eq.rarity}">${rm.name}</span></div>
+              <div style="font-size:13px;font-weight:800;" class="badge-${eq.rarity}">${eq.icon} ${eq.name}</div>
+              <div class="item-stats-line">${formatEquipStats(eq.stats)}</div>
+              ${eq.effect ? `<div class="item-affix-line">★ ${eq.effectDesc}</div>` : `<div style="font-size:10px;color:#8ea6c4;">${eq.effectDesc}</div>`}
+            `;
+            card.onclick = () => {
+              p.equipment[slotId] = null;
+              p.equipBag.push(eq);
+              p.syncMaxHp();
+              this.sfx.coin();
+              this.renderInventoryUI();
+            };
+          } else {
+            card.innerHTML = `
+              <div class="slot-label"><span>${meta.icon} ${meta.name}</span><span>Empty</span></div>
+              <div style="margin:auto;font-size:11px;color:#7b93b3;">Click an item in your bag to equip</div>
+            `;
+          }
+          equipSlotsGrid.appendChild(card);
+        });
+
+        equipStatsStrip.innerHTML = `
+          <span class="stat-tag">⚔️ ATK: ${stats.atk}</span>
+          <span class="stat-tag">❤️ HP: ${Math.ceil(p.hp)}/${stats.maxHp}</span>
+          <span class="stat-tag">👟 SPD: ${Math.round(stats.speedMult * 100)}%</span>
+          <span class="stat-tag">⏱️ CDR: ${Math.round(stats.cdr * 100)}%</span>
+          <span class="stat-tag">⚡ Reaction: +${Math.round((stats.reactionMult - 1) * 100)}%</span>
+          <span class="stat-tag">🪶 Jumps: ${1 + stats.maxAirJumps}x</span>
+          <span class="stat-tag">🪙 Gold: ${p.gold}</span>
+        `;
+
+        const affixes = Object.values(p.equipment).filter((e) => e && e.effect);
+        activeAffixesList.innerHTML = affixes.length
+          ? affixes.map((e) => `<div class="item-affix-line">✨ <b>${e.name}</b>：${e.effectDesc}</div>`).join("")
+          : `<div style="font-size:11px;color:#8ea6c4;">Equip Rare, Epic, or Legendary gear to unlock build-defining effects!</div>`;
+
+        equipBagGrid.innerHTML = "";
+        if (p.equipBag.length === 0) {
+          equipBagGrid.innerHTML = `<div style="grid-column:1/-1;color:#93a6c2;font-size:12px;padding:24px;text-align:center;">No spare gear yet. Defeat elites or open sky-platform treasure chests!</div>`;
+        } else {
+          // 按品质从高到低排序展示
+          const order = { legendary: 4, epic: 3, rare: 2, common: 1 };
+          const indexed = p.equipBag.map((item, idx) => ({ item, idx })).sort((a, b) => order[b.item.rarity] - order[a.item.rarity]);
+          indexed.forEach(({ item, idx }) => {
+            const rm = RARITY_META[item.rarity];
+            const card = document.createElement("div");
+            card.className = `item-card rarity-${item.rarity}`;
+            card.innerHTML = `
+              <div class="slot-label"><span>${EQUIP_SLOTS[item.slot].name}</span><span class="badge-${item.rarity}">${rm.name}</span></div>
+              <div style="font-size:13px;font-weight:800;" class="badge-${item.rarity}">${item.icon} ${item.name}</div>
+              <div class="item-stats-line">${formatEquipStats(item.stats)}</div>
+              ${item.effect ? `<div class="item-affix-line">★ ${item.effectDesc}</div>` : `<div style="font-size:10px;color:#93a6c2;">${item.effectDesc}</div>`}
+              <div class="item-actions">
+                <span>Click to Equip</span>
+                <button class="mini-sell-btn">Sell +${rm.sellGold}🪙</button>
+              </div>
+            `;
+            card.querySelector(".mini-sell-btn").onclick = (e) => {
+              e.stopPropagation();
+              p.equipBag.splice(idx, 1);
+              p.gold += rm.sellGold; p.totalGoldEarned += rm.sellGold;
+              this.sfx.coin();
+              this.renderInventoryUI();
+            };
+            card.onclick = () => {
+              const prev = p.equipment[item.slot];
+              p.equipment[item.slot] = item;
+              p.equipBag.splice(idx, 1);
+              if (prev) p.equipBag.push(prev);
+              p.syncMaxHp();
+              SaveManager.save(p);
+              this.sfx.chest();
+              this.renderInventoryUI();
+            };
+            equipBagGrid.appendChild(card);
+          });
+        }
+
+        // --- 渲染符文页 ---
+        const slotsBox = document.getElementById("skillSlotsContainer");
+        const bagGrid = document.getElementById("runeBagGrid");
+        const statsStrip = document.getElementById("playerStatsStrip");
+        document.getElementById("selectedSkillLabel").textContent = `Selected: [${this.selectedSkillForUI}] ${SKILL_CONFIG[this.selectedSkillForUI].name}`;
+        document.getElementById("runeCountLabel").textContent = `${p.runeBag.length} unequipped`;
+
+        slotsBox.innerHTML = "";
+        ["K", "L", "U"].forEach((k) => {
+          const cfg = SKILL_CONFIG[k], mod = p.getSkillModifiers(k);
+          const row = document.createElement("div");
+          row.className = "skill-row" + (this.selectedSkillForUI === k ? " selected" : "");
+          row.onclick = () => { this.selectedSkillForUI = k; this.renderInventoryUI(); };
+          row.innerHTML = `
+            <div class="skill-row-top">
+              <strong>${ELEMENTS[cfg.element].icon} [${k}] ${cfg.name}</strong>
+              <span style="color:#a7c4e8;">CD ${(cfg.cooldown * mod.cdMult).toFixed(2)}s</span>
+            </div>
+            <div class="slots-row"></div>
+          `;
+          const slotsRow = row.querySelector(".slots-row");
+          p.skillRunes[k].forEach((rune, idx) => {
+            const slot = document.createElement("div");
+            slot.className = "rune-slot" + (rune ? ` filled rarity-${rune.rarity}` : "");
+            if (rune) {
+              const rc = RUNE_CONFIG[rune.type], rm = RARITY_META[rune.rarity];
+              slot.innerHTML = `<div style="font-weight:700;" class="badge-${rune.rarity}">${rc.icon} ${rc.name}</div><div style="font-size:10px;opacity:0.85;">${rm.name} · Unequip</div>`;
+              slot.onclick = (e) => { e.stopPropagation(); p.skillRunes[k][idx] = null; p.runeBag.push(rune); this.sfx.coin(); this.renderInventoryUI(); };
+            } else {
+              slot.textContent = `Empty Slot ${idx + 1}`;
+            }
+            slotsRow.appendChild(slot);
+          });
+          slotsBox.appendChild(row);
+        });
+
+        bagGrid.innerHTML = "";
+        if (p.runeBag.length === 0) {
+          bagGrid.innerHTML = `<div style="grid-column:1/-1;color:#93a6c2;font-size:12px;padding:18px;text-align:center;">No unequipped runes yet. Open treasure chests across the stages to collect them!</div>`;
+        } else {
+          p.runeBag.forEach((rune, bagIdx) => {
+            const rc = RUNE_CONFIG[rune.type], rm = RARITY_META[rune.rarity];
+            const card = document.createElement("div");
+            card.className = `item-card rarity-${rune.rarity}`;
+            card.innerHTML = `
+              <div style="font-size:13px;font-weight:700;" class="badge-${rune.rarity}">${rc.icon} ${rc.name}</div>
+              <div style="font-size:10px;color:${rm.color};">${rm.name}</div>
+              <div style="font-size:11px;color:#c7d5ea;line-height:1.35;">${rc.desc}</div>
+            `;
+            card.onclick = () => {
+              const slots = p.skillRunes[this.selectedSkillForUI];
+              const emptyIdx = slots.findIndex((s) => s === null);
+              if (emptyIdx === -1) { this.showBanner("All 3 rune slots are full. Click a slot to unequip one first.", "#fb7185", 2.0); return; }
+              slots[emptyIdx] = rune; p.runeBag.splice(bagIdx, 1);
+              this.sfx.chest(); this.renderInventoryUI();
+            };
+            bagGrid.appendChild(card);
+          });
+        }
+
+        const relicNames = p.relics.length ? p.relics.map((id) => { const r = RELIC_CONFIG.find((x) => x.id === id); return `${r.icon} ${r.name}`; }).join(" / ") : "None (Earn in Endless Cloud Tower)";
+        statsStrip.innerHTML = `<span class="stat-tag">🧩 Rune Shards: ${p.runeShards}</span><span class="stat-tag">👑 Relics: ${relicNames}</span>`;
+      }
+
+      start() {
+        let last = performance.now();
+        const tick = (now) => {
+          const dt = Math.min((now - last) / 1000, GAME_CONFIG.maxDt);
+          last = now;
+          this.update(dt);
+          this.render();
+          this.input.endFrame();
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+
+    const game = new Game();
+    game.start();
+  </script>
+</body>
+</html>
